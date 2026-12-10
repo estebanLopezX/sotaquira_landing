@@ -1,9 +1,8 @@
 # Sotaquirá · Gastronomía
 
-Página «Sabores que cuentan nuestra historia».
-1. **Portada**: foto del cocido a pantalla completa, caballo mascota, rasgos y botón «Ver restaurantes».
-2. **«¿Dónde quieres comer?»**: la sección queda fija mientras se hace scroll. Las tarjetas avanzan en horizontal
-   (cuatro a la vista en escritorio) y con cada una cambian la foto de fondo, la ficha del negocio y el consejo del caballo.
+Página «Sabores que cuentan nuestra historia» en **una sola sección interactiva**: al abrir se ve la parada 01 / 05
+(foto del plato, restaurante, plato destacado, consejo del caballo) y esa misma composición pasa a la parada siguiente
+al hacer scroll, al pulsar las flechas o al elegir una miniatura.
 
 Stack: React 18 · Vite · Emotion (mismos tokens y barra de navegación que la sección de Eventos). Sin librerías de animación.
 
@@ -22,16 +21,18 @@ y `photo` (recorte del plato para la tarjeta). Para sumar restaurantes basta con
 el alto del recorrido, el contador y las barras se recalculan solos.
 
 ## Cómo funciona el recorrido
-- `hooks/useScrollSteps.js` convierte el scroll vertical sobre la sección en un avance de 0 a N-1 y lo escribe en la
-  variable CSS `--p` (sin re-render, 60 fps). Entre paso y paso hay una pausa para que cada restaurante se quede quieto.
-- El carril usa `transform: translateX(calc(var(--p) * (var(--card) + var(--gap)) * -1))`; las tarjetas que ya pasaron
-  se desvanecen con `--p - --i`.
-- Tamaños: `--card` muestra 4 tarjetas y media en escritorio, 3 en tableta y una y media en celular.
-- Accesibilidad: flechas anterior/siguiente, tarjetas como botones (clic, Enter o flechas ← → del teclado saltan a ese
-  restaurante), aviso `aria-live` con el restaurante actual, ficha completa en `<dialog>` nativo y enlace para saltar a la sección.
-- Con `prefers-reduced-motion` los fondos cambian sin zoom ni fundidos y los saltos son instantáneos.
+- Un único índice `active` (de `hooks/useScrollSteps.js`) alimenta fondo, nombre, plato, descripción, consejo, datos,
+  ficha del diálogo, contador y miniatura resaltada.
+- El contenedor mide varias pantallas de alto y el escenario queda fijo (sticky): el scroll vertical cambia de parada,
+  con una pausa entre paradas. Subir al comienzo de la página vuelve a la parada 01.
+- Flechas y miniaturas llaman a `goTo(i)`: cambian la parada al instante y mueven el scroll a la posición de esa parada,
+  así al seguir haciendo scroll se continúa desde ahí (las paradas intermedias no parpadean durante el viaje).
+- Teclado: todo se alcanza con Tab; ← → sobre las miniaturas cambian de parada. Aviso `aria-live` con la parada actual.
+- La ficha se ancla abajo y el caballo y los controles tienen posición fija: el largo del texto no mueve la interfaz.
+- En móvil las flechas siguen visibles y las miniaturas se recorren en horizontal (la activa se centra sola).
+- Con `prefers-reduced-motion` no hay fundidos ni scroll suave.
 
 ## Estructura
-- `components/GastroHero.jsx` portada · `FoodJourney.jsx` recorrido horizontal · `RestaurantDialog.jsx` ficha
+- `components/GastroJourney.jsx` sección única (portada + recorrido) · `RestaurantDialog.jsx` ficha · `Navbar.jsx`
 - `assets/fondo-*.webp` fondos (1902×827) · `plato-*.webp` recortes de tarjeta · `caballo-v2.webp` mascota
 - `assets/escudo.webp` rasterizado del SVG de Eventos; pendiente el escudo oficial

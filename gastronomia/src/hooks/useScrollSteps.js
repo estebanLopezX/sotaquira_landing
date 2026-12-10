@@ -15,6 +15,8 @@ export function useScrollSteps(steps) {
   const target = useRef(null);
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
+  const lock = useRef(null); // paso elegido con flecha/miniatura mientras el scroll suave llega a él
+  const lockTimer = useRef(0);
 
   const span = steps - 1 + LEAD * 2;
 
@@ -33,6 +35,11 @@ export function useScrollSteps(steps) {
       const eased = i + smooth(clamp((f - 0.3) / 0.4, 0, 1));
       target.current?.style.setProperty('--p', eased.toFixed(4));
       const next = clamp(Math.round(eased), 0, steps - 1);
+      if (lock.current != null) {
+        // Mientras viaja el scroll suave no se muestran las paradas intermedias.
+        if (next !== lock.current) return;
+        lock.current = null;
+      }
       if (next !== activeRef.current) { activeRef.current = next; setActive(next); }
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
@@ -48,7 +55,12 @@ export function useScrollSteps(steps) {
     const total = el.offsetHeight - window.innerHeight;
     const top = el.getBoundingClientRect().top + window.scrollY;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: top + total * ((clamp(i, 0, steps - 1) + LEAD) / span), behavior: instant || reduce ? 'auto' : 'smooth' });
+    const j = clamp(i, 0, steps - 1);
+    activeRef.current = j; setActive(j);
+    lock.current = j;
+    clearTimeout(lockTimer.current);
+    lockTimer.current = setTimeout(() => { lock.current = null; window.dispatchEvent(new Event('scroll')); }, 1500);
+    window.scrollTo({ top: top + total * ((j + LEAD) / span), behavior: instant || reduce ? 'auto' : 'smooth' });
   }, [steps, span]);
 
   return { wrapper, target, active, goTo };
