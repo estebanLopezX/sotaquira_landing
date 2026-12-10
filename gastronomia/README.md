@@ -1,9 +1,11 @@
 # Sotaquirá · Gastronomía
 
-Página «Sabores que cuentan nuestra historia»: portada con la cazuela de cocido y el caballo mascota,
-y la sección «¿Dónde quieres comer?» con filtros y tarjetas que se cargan en scroll infinito.
+Página «Sabores que cuentan nuestra historia».
+1. **Portada**: foto del cocido a pantalla completa, caballo mascota, rasgos y botón «Ver restaurantes».
+2. **«¿Dónde quieres comer?»**: la sección queda fija mientras se hace scroll. Las tarjetas avanzan en horizontal
+   (cuatro a la vista en escritorio) y con cada una cambian la foto de fondo, la ficha del negocio y el consejo del caballo.
 
-Stack: React 18 · Vite · Emotion (los mismos tokens y la misma barra de navegación que la sección de Eventos).
+Stack: React 18 · Vite · Emotion (mismos tokens y barra de navegación que la sección de Eventos). Sin librerías de animación.
 
 ```
 npm install
@@ -13,23 +15,23 @@ npm run build:archivo  # un solo index.html -> dist-archivo/ (abre con doble cli
 ```
 
 ## Contenido de ejemplo
-Todos los restaurantes de `src/data/restaurants.js` son **ficticios** y se muestran con la etiqueta «Ejemplo»
-y un aviso visible en la sección. Para publicar datos reales:
-- cambie `example: true` por `false` en cada restaurante confirmado;
-- agregue `photo: 'https://…'` (si no hay foto, se dibuja una ilustración según la categoría);
-- cuando exista un servicio web, reemplace el cuerpo de `fetchRestaurants` en `src/data/api.js` por un `fetch`
-  que devuelva `{ items, total, nextCursor }`. El resto de la página no cambia.
+Los cinco restaurantes de `src/data/restaurants.js` son **ficticios** y las fotos de los platos son ilustrativas.
+Se marcan con la etiqueta «Ejemplo» en la ficha, en cada tarjeta y en el encabezado de la sección.
+Para publicar uno real: cambie `example: true` por `false` y reemplace datos, `background` (foto horizontal grande)
+y `photo` (recorte del plato para la tarjeta). Para sumar restaurantes basta con agregar objetos al arreglo:
+el alto del recorrido, el contador y las barras se recalculan solos.
 
-## Cómo funciona el scroll infinito
-- `hooks/useInfiniteList.js` pide páginas de 8 y se reinicia (cancelando la petición en curso) al cambiar el filtro.
-- Un `IntersectionObserver` vigila un elemento al final de la lista y pide la siguiente página 500 px antes de llegar.
-- La lista usa `role="feed"`; hay un botón «Cargar más restaurantes» para teclado y lectores de pantalla, que
-  lleva el foco a la primera tarjeta nueva, y un aviso `role="status"` con el conteo.
-- «Ver restaurante» abre una ficha en un `<dialog>` nativo (Esc cierra y el foco vuelve a la tarjeta).
-- Con `prefers-reduced-motion` se apagan las animaciones de entrada y el vapor de la cazuela.
+## Cómo funciona el recorrido
+- `hooks/useScrollSteps.js` convierte el scroll vertical sobre la sección en un avance de 0 a N-1 y lo escribe en la
+  variable CSS `--p` (sin re-render, 60 fps). Entre paso y paso hay una pausa para que cada restaurante se quede quieto.
+- El carril usa `transform: translateX(calc(var(--p) * (var(--card) + var(--gap)) * -1))`; las tarjetas que ya pasaron
+  se desvanecen con `--p - --i`.
+- Tamaños: `--card` muestra 4 tarjetas y media en escritorio, 3 en tableta y una y media en celular.
+- Accesibilidad: flechas anterior/siguiente, tarjetas como botones (clic, Enter o flechas ← → del teclado saltan a ese
+  restaurante), aviso `aria-live` con el restaurante actual, ficha completa en `<dialog>` nativo y enlace para saltar a la sección.
+- Con `prefers-reduced-motion` los fondos cambian sin zoom ni fundidos y los saltos son instantáneos.
 
 ## Estructura
-- `components/GastroHero.jsx` portada · `HeroDish.jsx` ilustración SVG de la cazuela (reemplazable por foto)
-- `components/RestaurantsSection.jsx` filtros, lista, carga · `RestaurantCard.jsx` · `RestaurantDialog.jsx`
-- `components/CardArt.jsx` ilustraciones de las tarjetas sin foto
-- `assets/` caballo, escudo (rasterizado del SVG de Eventos, pendiente el oficial) y foto de la iglesia usada desenfocada de fondo
+- `components/GastroHero.jsx` portada · `FoodJourney.jsx` recorrido horizontal · `RestaurantDialog.jsx` ficha
+- `assets/fondo-*.webp` fondos (1902×827) · `plato-*.webp` recortes de tarjeta · `caballo-v2.webp` mascota
+- `assets/escudo.webp` rasterizado del SVG de Eventos; pendiente el escudo oficial

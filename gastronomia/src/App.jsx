@@ -1,6 +1,6 @@
 import Navbar from './components/Navbar';
 import GastroHero from './components/GastroHero';
-import RestaurantsSection from './components/RestaurantsSection';
+import FoodJourney from './components/FoodJourney';
 import Footer from './components/Footer';
 
 export default function App() {
@@ -9,7 +9,7 @@ export default function App() {
       <a className="skip" href="#donde-comer">Saltar a los restaurantes</a>
       <GastroHero nav={<Navbar />} />
       <main id="contenido">
-        <RestaurantsSection />
+        <FoodJourney />
       </main>
       <Footer />
     </>

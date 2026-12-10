@@ -21,3 +21,5 @@ export const Sun = I(<><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M
 export const Plate = I(<><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="3.8" /><path d="M2.5 4v5a1.5 1.5 0 0 0 1.5 1.5V20M4 4v5M21.5 4c-1.5 1-2 3-2 6h2V20" /></>);
 export const Leaf = I(<><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Z" /><path d="M5 19 13 11" /></>);
 export const Grid = I(<><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></>);
+export const ChevronLeft = I(<path d="M15 6l-6 6 6 6" />);
+export const ChevronRight = I(<path d="M9 6l6 6-6 6" />);
