@@ -6,9 +6,11 @@
 param(
   [Parameter(Mandatory = $true)][string]$Escritorio,
   [string]$Movil = "",
-  [string]$Salida = "$PSScriptRoot\..\public\video"
+  [string]$Salida = ""
 )
 $ErrorActionPreference = "Stop"
+# En Windows PowerShell 5.1, $PSScriptRoot llega vacío en los valores por defecto de param(): se resuelve aquí.
+if ($Salida -eq "") { $Salida = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "..\public\video" }
 New-Item -ItemType Directory -Force -Path $Salida | Out-Null
 
 # Escritorio: 1280x720 a 24 fps. Detrás del velo oscuro no se nota la diferencia con 1080p y pesa ~4 veces menos.

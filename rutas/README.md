@@ -18,8 +18,8 @@ que muestra la etiqueta «Ejemplo» en la tarjeta y una nota en la ficha. El map
 `src/data/places.js` no son ubicaciones reales. Las fotos de las tarjetas son ilustrativas.
 
 ## Video de fondo y rendimiento
-- `public/video/` trae una **versión provisional de 20 s** hecha con recortes de dron. El video definitivo (4 min, en el PC)
-  se prepara con `scripts/preparar-video.ps1`, que deja los mismos nombres de archivo; no hay que tocar código.
+- `public/video/` trae el **video de dron de 4 min** (3:59, ~39 MB MP4 / ~34 MB WebM en escritorio, ~23 MB en móvil). Para regenerarlo
+  desde los originales use `scripts/preparar-video.ps1`, que deja los mismos nombres de archivo; no hay que tocar código.
 - Lo primero que se pinta es el **póster** (WebP de ~100 KB, precargado desde `index.html`). El video no se pide hasta que
   la página terminó de cargar y el navegador está libre (`requestIdleCallback`), y entra con un fundido.
 - Fuente según pantalla: **móvil** 540×960 H.264 (~1 Mbps); **escritorio** 1280×720 VP9 si el navegador lo soporta, si no H.264.
