@@ -9,6 +9,8 @@ const SRC = {
   posterMovil: `${V}fondo-rutas-poster-movil.webp`,
   webm: `${V}fondo-rutas-720.webm`,
   mp4: `${V}fondo-rutas-720.mp4`,
+  webmHd: `${V}fondo-rutas-1080.webm`,
+  mp4Hd: `${V}fondo-rutas-1080.mp4`,
   movil: `${V}fondo-rutas-movil.mp4`,
 };
 const MOBILE = '(max-width: 699.98px)';
@@ -21,7 +23,12 @@ const lightMode = () => {
 };
 const pickSource = (video) => {
   if (window.matchMedia(MOBILE).matches) return SRC.movil;
-  return video.canPlayType('video/webm; codecs="vp9"') ? SRC.webm : SRC.mp4;
+  // 1080p solo donde se nota: pantallas que muestran más de ~1500 px reales de ancho (y sin conexión lenta).
+  const c = navigator.connection;
+  const hd = window.innerWidth * (window.devicePixelRatio || 1) > 1500 && !(c && /3g/.test(c.effectiveType || ''));
+  const webm = video.canPlayType('video/webm; codecs="vp9"');
+  if (hd) return webm ? SRC.webmHd : SRC.mp4Hd;
+  return webm ? SRC.webm : SRC.mp4;
 };
 // Espera a que la página termine de cargar y el hilo principal esté libre antes de pedir el video.
 const whenIdle = (fn) => {
@@ -42,8 +49,8 @@ const Layer = styled.div`
   > div::after {
     content: ''; position: absolute; inset: 0;
     background:
-      linear-gradient(180deg, rgb(10 18 16 / .72) 0%, rgb(10 18 16 / .18) 22%, rgb(10 18 16 / .1) 45%, rgb(10 18 16 / .78) 78%, rgb(10 18 16 / .92) 100%),
-      linear-gradient(90deg, rgb(10 18 16 / .5) 0%, transparent 45%);
+      linear-gradient(180deg, rgb(10 18 16 / .66) 0%, rgb(10 18 16 / .1) 22%, rgb(10 18 16 / 0) 45%, rgb(10 18 16 / .78) 78%, rgb(10 18 16 / .92) 100%),
+      linear-gradient(90deg, rgb(10 18 16 / .42) 0%, transparent 40%);
   }
 `;
 const Toggle = styled.button`
