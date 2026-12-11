@@ -82,3 +82,8 @@ export const ROUTES = [
     example: true,
   },
 ];
+
+// Sección «Todas las rutas»: por ahora son COPIAS de las cuatro rutas de ejemplo, para ver cómo luce
+// la página con más rutas. Reemplazarlas por rutas reales (o borrarlas) cuando lleguen los datos.
+export const MORE_ROUTES = [1, 2].flatMap((n) => ROUTES.map((r) => ({ ...r, id: `${r.id}-${n}` })));
+export const ALL_ROUTES = [...ROUTES, ...MORE_ROUTES];

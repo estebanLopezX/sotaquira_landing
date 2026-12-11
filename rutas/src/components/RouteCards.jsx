@@ -8,6 +8,8 @@ const List = styled.ul`
   padding: .3rem clamp(1rem, 4.5vw, 3.2rem) 1rem; margin-inline: calc(-1 * clamp(1rem, 4.5vw, 3.2rem));
   scrollbar-width: thin; scrollbar-color: rgb(201 162 39 / .5) transparent;
   ${mq.desktop} { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; padding: .3rem 0 0; margin: 0; }
+  /* Variante cuadrícula (sección «Todas las rutas»): sin carrusel en móvil. */
+  &.grid { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); overflow: visible; padding: .3rem 0 0; margin: 0; }
 `;
 const Card = styled.li`
   position: relative; scroll-snap-align: start; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;
@@ -32,9 +34,9 @@ const Card = styled.li`
   .more { margin-top: auto; padding: 0 1rem .9rem; font-size: .76rem; font-weight: 700; color: ${({ theme }) => theme.color.goldLt}; }
 `;
 
-export default function RouteCards({ routes, active, onOpen, onPreview }) {
+export default function RouteCards({ routes, active, onOpen, onPreview = () => {}, grid = false }) {
   return (
-    <List>
+    <List className={grid ? 'grid' : undefined}>
       {routes.map((r) => (
         <Card key={r.id} className={active === r.id ? 'on' : undefined}
           onMouseEnter={() => onPreview(r.id)} onMouseLeave={() => onPreview(null)}

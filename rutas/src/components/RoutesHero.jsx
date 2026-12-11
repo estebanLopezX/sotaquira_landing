@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { mq } from '../theme';
-import { ROUTES } from '../data/routes';
+import { ROUTES, MORE_ROUTES, ALL_ROUTES } from '../data/routes';
 import VideoBackground, { VideoToggle, useVideoPause } from './VideoBackground';
 import TourMap from './TourMap';
 import RouteCards from './RouteCards';
@@ -50,6 +50,14 @@ const Rutas = styled.div`
   footer p { font-size: .72rem; color: rgb(246 247 244 / .7); }
 `;
 
+const More = styled.section`
+  position: relative; z-index: 2; display: grid; gap: 1rem; padding: 2.5rem clamp(1rem, 4.5vw, 3.2rem) 4rem;
+  scroll-margin-top: 1rem;
+  header { display: grid; gap: .3rem; }
+  h2 { font: 400 clamp(1.6rem, 3vw, 2.2rem) ${({ theme }) => theme.font.serif}; }
+  header p { font-size: .85rem; color: rgb(246 247 244 / .75); }
+`;
+
 const TRAIL_STOPS = [[60, 150, Church], [190, 118, Tree], [320, 96, Pot], [450, 60, Mask], [575, 26, Footprints]];
 
 export default function RoutesHero({ nav }) {
@@ -61,8 +69,8 @@ export default function RoutesHero({ nav }) {
   const [videoPaused, toggleVideo] = useVideoPause();
 
   const mapRouteId = preview || pinned;
-  const mapRoute = ROUTES.find((r) => r.id === mapRouteId) || null;
-  const openRoute = ROUTES.find((r) => r.id === open) || null;
+  const mapRoute = ALL_ROUTES.find((r) => r.id === mapRouteId) || null;
+  const openRoute = ALL_ROUTES.find((r) => r.id === open) || null;
 
   const onOpen = (id, el) => { opener.current = el; setOpen(id); };
   const onClose = () => { setOpen(null); opener.current?.focus({ preventScroll: true }); };
@@ -96,7 +104,7 @@ export default function RoutesHero({ nav }) {
           <TourMap route={mapRoute} place={place} onPlace={(id) => { setPlace(id); setPinned(null); }} />
           {pinned && (
             <p className="status" role="status">
-              Mostrando la {ROUTES.find((r) => r.id === pinned)?.name} en el mapa.
+              Mostrando la {ALL_ROUTES.find((r) => r.id === pinned)?.name} en el mapa.
               <button type="button" onClick={() => setPinned(null)}>Quitar</button>
             </p>
           )}
@@ -105,7 +113,7 @@ export default function RoutesHero({ nav }) {
         <Rutas id="rutas-tematicas" aria-labelledby="rutas-titulo">
           <header>
             <h2 id="rutas-titulo">Rutas temáticas</h2>
-            <a href="#rutas-tematicas">Ver todas las rutas <ArrowRight size={16} /></a>
+            <a href="#todas-las-rutas">Ver todas las rutas <ArrowRight size={16} /></a>
           </header>
           <RouteCards routes={ROUTES} active={mapRouteId} onOpen={onOpen} onPreview={setPreview} />
           <footer>
@@ -114,6 +122,13 @@ export default function RoutesHero({ nav }) {
           </footer>
         </Rutas>
       </Inner>
+      <More id="todas-las-rutas" aria-labelledby="todas-titulo">
+        <header>
+          <h2 id="todas-titulo">Todas las rutas</h2>
+          <p>{MORE_ROUTES.length} rutas más para recorrer Sotaquirá · contenido de ejemplo</p>
+        </header>
+        <RouteCards routes={MORE_ROUTES} active={pinned} onOpen={onOpen} grid />
+      </More>
       <RouteDialog route={openRoute} onClose={onClose} onShowOnMap={showOnMap} />
     </Section>
   );
