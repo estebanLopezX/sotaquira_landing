@@ -18,7 +18,7 @@ Orden: **Plaza 3D → Eventos → Dónde dormir → Gastronomía → Rutas**, co
 
 ## Rendimiento
 - Cada sección es un archivo JS aparte; three.js (≈160 kB gzip) solo lo pide la plaza, en paralelo con el modelo.
-- Modelo `public/modelo/plaza-sotaquira.glb`: v8 comprimido con meshopt + texturas WebP (34 MB → 11 MB; ≈6,7 MB con gzip del servidor).
+- Modelo `public/modelo/plaza-sotaquira.glb`: v12 comprimido con meshopt + texturas WebP (53 MB → 15,5 MB; ≈9,4 MB con gzip del servidor). Fuente: work/3d-v12 en los archivos del proyecto (build_scene.py).
 - Sombras calculadas una vez (escena y sol quietos). La plaza solo dibuja mientras está en pantalla.
 - Oclusión ambiental GTAO solo en equipos de escritorio; si el equipo no sostiene ~45 fps se apaga sola. `?calidad=alta|baja` para probar.
 - Video de Rutas: póster primero, video al acercarse, pausa fuera de pantalla, sin video con ahorro de datos.
