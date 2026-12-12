@@ -4,7 +4,8 @@ React 18 · Vite · Emotion · GSAP + ScrollTrigger · Lenis · three.js.
 
     npm install
     npm run dev       # desarrollo
-    npm run build     # producción -> dist/ (publicar la carpeta completa en un servidor)
+    npm run build          # producción -> dist/ (publicar la carpeta completa en un servidor)
+    npm run build:archivo  # dist-archivo/: index.html que abre con doble clic (JS y modelo 3D incrustados; img/ y video/ al lado)
 
 Orden: **Plaza 3D → Eventos → Dónde dormir → Gastronomía → Rutas**, con una transición de "viaje" entre cada par.
 

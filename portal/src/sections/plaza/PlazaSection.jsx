@@ -134,7 +134,10 @@ export default function PlazaSection() {
     (async () => {
       try {
         const modulePromise = import('./scene/PlazaScene');
-        const data = await fetchWithProgress(MODEL_URL, (f) => { fill[0] = f; update({}); });
+        // Versión de doble clic (file://): el modelo viene incrustado en el HTML.
+        const data = window.__GLB_B64
+          ? Uint8Array.from(atob(window.__GLB_B64), (c) => c.charCodeAt(0)).buffer
+          : await fetchWithProgress(MODEL_URL, (f) => { fill[0] = f; update({}); });
         fill[0] = 1; update({ stage: 2 });
         await nextPaint();
         const { default: PlazaScene } = await modulePromise;
