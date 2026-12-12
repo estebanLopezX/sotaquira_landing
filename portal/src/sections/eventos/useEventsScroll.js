@@ -2,45 +2,45 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { scrollToTarget } from '@/lib/scroller';
+import { END_HOLD } from './layout';
 
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Convierte el progreso del scroll en un índice de evento con tramos iguales y estables
- * (el evento inicial y el final también tienen su tramo completo).
+ * Convierte el scroll de la sección en el mes activo: cada mes tiene un tramo igual y diciembre
+ * conserva un tramo extra (END_HOLD) para leerse completo antes de la transición.
+ * `onProgress(p)` recibe el avance continuo (0 = enero, 1 = diciembre) para el trazo dorado,
+ * sin pasar por React en cada fotograma.
  */
-export function useEventsScroll({ sectionRef, count, start, onUserScroll }) {
-  const [scrollIndex, setScrollIndex] = useState(start);
+export function useEventsScroll({ sectionRef, count, onProgress }) {
+  const [scrollIndex, setScrollIndex] = useState(0);
   const trigger = useRef(null);
-  const steps = Math.max(0, count - 1 - start);
-  const cb = useRef(onUserScroll);
-  cb.current = onUserScroll;
+  const units = count + END_HOLD;
+  const progressCb = useRef(onProgress);
+  progressCb.current = onProgress;
 
   useLayoutEffect(() => {
-    setScrollIndex(start);
-    if (steps === 0) return undefined;
-    let last = window.scrollY;
     const ctx = gsap.context(() => {
       trigger.current = ScrollTrigger.create({
         trigger: sectionRef.current, start: 'top top', end: 'bottom bottom',
         onUpdate: (self) => {
-          const y = self.scroll();
-          if (Math.abs(y - last) > 2) { last = y; cb.current?.(); }
-          const i = start + Math.min(steps, Math.floor(self.progress * (steps + 1)));
+          const u = self.progress * units;
+          const i = Math.min(count - 1, Math.floor(u));
           setScrollIndex((p) => (p === i ? p : i));
+          progressCb.current?.(gsap.utils.clamp(0, 1, (u - 0.5) / (count - 1)));
         },
+        onRefresh: (self) => progressCb.current?.(gsap.utils.clamp(0, 1, (self.progress * units - 0.5) / (count - 1))),
       });
     }, sectionRef);
     return () => { ctx.revert(); trigger.current = null; };
-  }, [sectionRef, start, steps]);
+  }, [sectionRef, count, units]);
 
-  /** Desplaza al tramo del evento `i`. Devuelve false si ese evento no es alcanzable por scroll. */
-  const scrollToIndex = useCallback((i) => {
+  /** Lleva el scroll al centro del tramo del mes `i` (scroll y línea de tiempo quedan sincronizados). */
+  const scrollToIndex = useCallback((i, onComplete) => {
     const st = trigger.current;
-    if (!st || i < start) return false;
-    scrollToTarget(Math.round(st.start + (st.end - st.start) * ((i - start + 0.5) / (steps + 1))));
-    return true;
-  }, [start, steps]);
+    if (!st) { onComplete?.(); return; }
+    scrollToTarget(Math.round(st.start + (st.end - st.start) * ((i + 0.5) / units)), { duration: 1.1, onComplete });
+  }, [units]);
 
-  return { scrollIndex, scrollToIndex, steps };
+  return { scrollIndex, scrollToIndex };
 }

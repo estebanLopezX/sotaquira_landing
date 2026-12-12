@@ -1,7 +1,8 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import gsap from 'gsap';
-import { EVENTS, START_EVENT_ID } from './data';
+import { EVENTS, nextRegistered } from './data';
+import { SPAN_SVH } from './layout';
 import { useEventsScroll } from './useEventsScroll';
 import { mq } from '@/styles/theme';
 import NavSpace from '@/components/ui/NavSpace';
@@ -36,27 +37,45 @@ const Bottom = styled.div`
 `;
 const Info = styled.div`min-width: 0; flex: none; ${mq.desktop} { flex: 1; }`;
 
+
 export default function EventsHero() {
   const sectionRef = useRef(null);
-  const [manual, setManual] = useState(null);
-  const startIndex = Math.max(0, EVENTS.findIndex((e) => e.id === START_EVENT_ID));
+  const timelineRef = useRef(null);
+  // Mes elegido en la línea de tiempo mientras el scroll viaja hasta él (evita recorrer los meses intermedios).
+  const [pending, setPending] = useState(null);
+  const pendingTimer = useRef(0);
 
-  const { scrollIndex, scrollToIndex, steps } = useEventsScroll({
-    sectionRef, count: EVENTS.length, start: startIndex, onUserScroll: () => setManual(null),
-  });
-  const active = manual ?? scrollIndex;
+  const onProgress = useCallback((p) => timelineRef.current?.style.setProperty('--fill', p.toFixed(4)), []);
+  const { scrollIndex, scrollToIndex } = useEventsScroll({ sectionRef, count: EVENTS.length, onProgress });
+  const active = pending ?? scrollIndex;
   const event = EVENTS[active];
-  const next = EVENTS[active + 1] ?? null;
+  const nextIdx = nextRegistered(active);
 
   const [photo, setPhoto] = useState({ id: event.id, idx: 0 });
   const photoIdx = photo.id === event.id ? photo.idx : 0;
   const allPhotos = useMemo(() => [...new Map(EVENTS.flatMap((e) => e.photos).map((p) => [p.src, p])).values()], []);
 
-  // Un evento anterior al inicial no existe en el scroll: se muestra de forma manual hasta que el usuario vuelva a desplazarse.
+  const release = useCallback(() => { clearTimeout(pendingTimer.current); setPending(null); }, []);
   const select = useCallback((i) => {
-    if (i === active) return;
-    setManual(scrollToIndex(i) ? null : i);
-  }, [active, scrollToIndex]);
+    if (i === active && pending === null) return;
+    setPending(i);
+    clearTimeout(pendingTimer.current);
+    pendingTimer.current = setTimeout(release, 2600); // seguro si el desplazamiento se interrumpe
+    scrollToIndex(i, release);
+  }, [active, pending, scrollToIndex, release]);
+
+  // Si la persona vuelve a desplazarse durante el viaje, manda su scroll.
+  useEffect(() => {
+    if (pending === null) return undefined;
+    const keys = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
+    const onWheel = () => release();
+    const onKey = (e) => keys.has(e.key) && release();
+    window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('touchstart', onWheel, { passive: true });
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('wheel', onWheel); window.removeEventListener('touchstart', onWheel); window.removeEventListener('keydown', onKey); };
+  }, [pending, release]);
+  useEffect(() => () => clearTimeout(pendingTimer.current), []);
 
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
@@ -72,17 +91,19 @@ export default function EventsHero() {
   }, []);
 
   return (
-    <Section ref={sectionRef} style={{ '--span': steps ? `${(steps + 1) * 70}svh` : '0px' }} aria-label="Eventos de Sotaquirá">
+    <Section ref={sectionRef} style={{ '--span': `${SPAN_SVH}svh` }} aria-label="Eventos de Sotaquirá">
       <Stage>
         <BackgroundStage photos={allPhotos} activeSrc={event.photos[photoIdx].src} />
         <NavSpace />
         <HeroTitle />
         <HorseMascot />
-        <EventsTimeline events={EVENTS} active={active} onSelect={select} />
+        <EventsTimeline ref={timelineRef} events={EVENTS} active={active} onSelect={select} />
         <PhotoStrip key={event.id} photos={event.photos} activeIdx={photoIdx} onSelect={(idx) => setPhoto({ id: event.id, idx })} />
         <Bottom>
           <Info aria-live="polite"><EventDetails key={event.id} event={event} /></Info>
-          <div className="next"><NextEventCard next={next} onGo={() => next && select(active + 1)} /></div>
+          <div className="next">
+            <NextEventCard next={nextIdx >= 0 ? EVENTS[nextIdx] : null} onGo={() => select(nextIdx >= 0 ? nextIdx : 0)} />
+          </div>
         </Bottom>
       </Stage>
     </Section>

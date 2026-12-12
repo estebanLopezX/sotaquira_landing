@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { asset } from '@/lib/asset';
-import { scrollToSection } from '@/lib/scroller';
+import { goToSection } from '@/lib/scroller';
 import { Close } from '@/components/ui/Icons';
 
 /*
@@ -67,9 +67,7 @@ export default function SiteNav({ sections, active }) {
   const go = (e, id) => {
     e.preventDefault();
     setOpen(false);
-    window.dispatchEvent(new CustomEvent('sotaquira:montar', { detail: id }));
-    history.replaceState(null, '', `#${id}`);
-    scrollToSection(id);
+    goToSection(id);
   };
 
   const links = sections.map((s) => (
