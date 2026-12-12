@@ -74,7 +74,7 @@ export default class PlazaScene {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 3;
-    Object.assign(this.sun.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 1, far: 110 });
+    Object.assign(this.sun.shadow.camera, { left: -33, right: 33, top: 33, bottom: -33, near: 1, far: 120 });
     this.sky = new THREE.HemisphereLight('#8eaee0', '#6e4a3a', 0.95);
     this.fill = new THREE.DirectionalLight('#a9bde6', 0.8);
     this.rim = new THREE.DirectionalLight('#f4b8a0', 0.55);
