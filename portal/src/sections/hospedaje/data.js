@@ -2,30 +2,56 @@ import { asset } from '@/lib/asset';
 
 /**
  * ALOJAMIENTOS (datos editables). Agregue o quite objetos libremente: el carrusel,
- * el scroll y el riel lateral se recalculan solos.
+ * el scroll, el riel lateral y el fondo de la sección se recalculan solos.
  *
- * TODOS SON CONTENIDO DE EJEMPLO. Los 4 primeros provienen del mockup; los marcados `sample: true` son DATOS DE EJEMPLO
- * (nombres, precios y servicios inventados para completar el carrusel): reemplácelos por los reales.
- * Servicios disponibles: wifi, parking, restaurant, pool, breakfast, pets (ver amenities.jsx).
- * `image` acepta rutas de /public/img o URLs externas.
+ * Los seis establecimientos, sus descripciones y sus fotos vienen del documento
+ * «SITUR Sotaquirá turística y cultural» (fotos de los propios establecimientos).
+ * Las fotos se escalaron x4 con Real-ESRGAN y se retocaron levemente (ver scripts/hospedaje-imagenes.py).
+ * El documento no trae tarifas: `price: null` muestra «Tarifa por confirmar». Cuando haya un precio real,
+ * escríbalo en pesos (p. ej. 120000).
+ * Los servicios salen solo de la descripción o de lo que se ve en las fotos (ver amenities.jsx).
+ * Un objeto con `sample: true` se marca en pantalla como «Ejemplo».
+ *
+ * `image`: foto de la tarjeta. `backdrop`: foto grande del fondo de la sección (si falta, se usa `image`).
+ * `position` / `backdropPosition`: encuadre (object-position) de cada una.
  */
 export const LODGINGS = [
-  { id: 'esperanza', name: 'Hotel Campestre La Esperanza', type: 'Hotel', location: 'Sotaquirá, Boyacá', price: 120000,
-    amenities: ['wifi', 'parking', 'restaurant', 'pool'], image: asset('img/hospedaje/aloj-1.webp'), position: '50% 60%', href: '#dormir' },
-  { id: 'corceles', name: 'Posada Los Corceles', type: 'Posada', location: 'Sotaquirá, Boyacá', price: 90000,
-    amenities: ['wifi', 'breakfast', 'parking', 'pets'], image: asset('img/hospedaje/aloj-2.webp'), position: '50% 50%', href: '#dormir' },
-  { id: 'mirador', name: 'Finca El Mirador', type: 'Finca', location: 'Sotaquirá, Boyacá', price: 150000,
-    amenities: ['wifi', 'restaurant', 'pool', 'parking'], image: asset('img/hospedaje/aloj-3.webp'), position: '50% 55%', href: '#dormir' },
-  { id: 'descanso', name: 'Hostal El Descanso', type: 'Hostal', location: 'Sotaquirá, Boyacá', price: 70000,
-    amenities: ['wifi', 'breakfast', 'parking'], image: asset('img/hospedaje/aloj-4.webp'), position: '50% 55%', href: '#dormir' },
-  { id: 'valle', sample: true, name: 'Cabaña Vista al Valle', type: 'Cabaña', location: 'Sotaquirá, Boyacá', price: 110000,
-    amenities: ['wifi', 'parking', 'pets'], image: asset('img/hospedaje/aloj-5.webp'), position: '50% 50%', href: '#dormir' },
-  { id: 'paramo', sample: true, name: 'Refugio del Páramo', type: 'Refugio', location: 'Sotaquirá, Boyacá', price: 180000,
-    amenities: ['wifi', 'restaurant', 'breakfast', 'parking'], image: asset('img/hospedaje/aloj-6.webp'), position: '50% 55%', href: '#dormir' },
-  { id: 'pinos', sample: true, name: 'Casa Rural Los Pinos', type: 'Casa rural', location: 'Sotaquirá, Boyacá', price: 95000,
-    amenities: ['wifi', 'parking', 'pets', 'breakfast'], image: asset('img/hospedaje/aloj-7.webp'), position: '50% 50%', href: '#dormir' },
-  { id: 'atardecer', sample: true, name: 'Posada El Atardecer', type: 'Posada', location: 'Sotaquirá, Boyacá', price: 130000,
-    amenities: ['wifi', 'restaurant', 'pool', 'breakfast'], image: asset('img/hospedaje/aloj-8.webp'), position: '50% 50%', href: '#dormir' },
-];
+  { id: 'hosteria', name: 'Hostería Sutaquirá', type: 'Hostería', location: 'Sotaquirá, Boyacá', price: null,
+    summary: 'Restaurante con alojamiento y vista al valle de Sotaquirá; en sus instalaciones funciona Quesos Kilo Alimentos, productora de queso Paipa D.O.',
+    amenities: ['restaurant', 'view', 'events', 'cheese'],
+    image: asset('img/hospedaje/hosteria-sutaquira.webp'), position: '50% 40%',
+    backdrop: asset('img/hospedaje/fondo-hosteria-sutaquira.webp'), backdropPosition: '50% 40%' },
+  { id: 'sotairaes', name: 'Posada Rural Sotairaes', type: 'Posada rural', location: 'A pocas cuadras del parque principal', price: null,
+    summary: 'Alojamiento y descanso con masajes, jacuzzi y sauna. Su nombre recuerda a los indígenas sotairaes, raíz del municipio.',
+    amenities: ['spa', 'view'],
+    image: asset('img/hospedaje/posada-sotairaes.webp'), position: '50% 45%',
+    backdrop: asset('img/hospedaje/fondo-posada-sotairaes.webp'), backdropPosition: '50% 50%' },
+  { id: 'macani', name: 'Macani Finca Eco-glam', type: 'Finca eco-glamping', location: 'Sotaquirá, Boyacá', price: null,
+    summary: 'Bioconstrucción, talleres de permacultura y del queso Paipa D.O., yoga, ciclopaseos y guianza, con alojamiento incluido.',
+    amenities: ['workshops', 'nature', 'cheese'],
+    image: asset('img/hospedaje/macani-eco-glam.webp'), position: '50% 50%',
+    backdrop: asset('img/hospedaje/fondo-macani-eco-glam.webp'), backdropPosition: '50% 50%' },
+  { id: 'san-diego', name: 'Villa San Diego', type: 'Villa campestre', location: 'Sotaquirá, Boyacá', price: null,
+    summary: 'Una experiencia «todo en uno» para familias y grupos: alojamiento con instalaciones de recreación y descanso en un entorno natural.',
+    amenities: ['pool', 'recreation', 'nature'],
+    image: asset('img/hospedaje/villa-san-diego.webp'), position: '50% 50%',
+    backdrop: asset('img/hospedaje/fondo-villa-san-diego.webp'), backdropPosition: '50% 50%' },
+  { id: 'hirlanda', name: 'Glamping Hirlanda', type: 'Glamping', location: 'Sotaquirá, Boyacá', price: null,
+    summary: 'El encanto de la naturaleza con el confort de un glamping: domos, jacuzzi y fogata en medio del campo.',
+    amenities: ['spa', 'fire', 'nature'],
+    image: asset('img/hospedaje/glamping-hirlanda.webp'), position: '50% 45%',
+    backdrop: asset('img/hospedaje/fondo-glamping-hirlanda.webp'), backdropPosition: '50% 50%' },
+  { id: 'la-cabana', name: 'Finca La Cabaña', type: 'Cabañas', location: 'Sotaquirá, Boyacá', price: null,
+    summary: 'Cabañas entre paisajes andinos con áreas verdes privadas, zona de BBQ, fogatas y juegos de mesa; ideal para senderismo y ciclomontañismo.',
+    amenities: ['fire', 'view', 'nature'],
+    image: asset('img/hospedaje/finca-la-cabana.webp'), position: '50% 50%',
+    backdrop: asset('img/hospedaje/fondo-finca-la-cabana.webp'), backdropPosition: '50% 50%' },
+].map((l) => ({ href: '#dormir', backdrop: l.image, backdropPosition: l.position, ...l }));
+
+/** Tramo de scroll por alojamiento y alto total de la sección (lo usa también config/sections.js). */
+export const STAY_STEP_SVH = 45;
+export const HOSPEDAJE_RESERVE = `${100 + LODGINGS.length * STAY_STEP_SVH}svh`;
 
 export const formatCop = (n) => new Intl.NumberFormat('es-CO').format(n);
+/** Texto corto de la tarifa: precio real si existe; si no, «Tarifa por confirmar». */
+export const priceLabel = (l) => (l.price ? `desde ${formatCop(l.price)} pesos por noche` : 'tarifa por confirmar');
