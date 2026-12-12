@@ -1,0 +1,27 @@
+# Sotaquirá · Portal en una sola página
+
+React 18 · Vite · Emotion · GSAP + ScrollTrigger · Lenis · three.js.
+
+    npm install
+    npm run dev       # desarrollo
+    npm run build     # producción -> dist/ (publicar la carpeta completa en un servidor)
+
+Orden: **Plaza 3D → Eventos → Dónde dormir → Gastronomía → Rutas**, con una transición de "viaje" entre cada par.
+
+## Estructura
+- `src/config/sections.js`: registro único de secciones (barra, sendero de las transiciones, carga diferida y postales salen de aquí).
+- `src/components/layout/`: `SiteNav` (barra única, serif, sin fondo; se oscurece sobre el papel claro), `LazySection` (monta cada sección a dos pantallas de distancia y reserva su alto), `Footer`.
+- `src/components/transitions/`: `RouteTransition` (telón con montañas → caballo viajero, número que rueda y sendero → postal que crece a pantalla completa → fundido a la sección real), `Trail`, `DigitRoll`.
+- `src/sections/<sección>/`: cada sección con sus componentes, datos y hooks. Comparten `styles/theme.js`, `components/ui/*` y `lib/scroller.js` (un solo Lenis).
+- `src/sections/plaza/scene/`: escena 3D sin React (`PlazaScene`, `CameraPath`, `EmbeddedTextures`).
+
+## Rendimiento
+- Cada sección es un archivo JS aparte; three.js (≈160 kB gzip) solo lo pide la plaza, en paralelo con el modelo.
+- Modelo `public/modelo/plaza-sotaquira.glb`: v8 comprimido con meshopt + texturas WebP (34 MB → 11 MB; ≈6,7 MB con gzip del servidor).
+- Sombras calculadas una vez (escena y sol quietos). La plaza solo dibuja mientras está en pantalla.
+- Oclusión ambiental GTAO solo en equipos de escritorio; si el equipo no sostiene ~45 fps se apaga sola. `?calidad=alta|baja` para probar.
+- Video de Rutas: póster primero, video al acercarse, pausa fuera de pantalla, sin video con ahorro de datos.
+- Transiciones solo con transform/opacity. Con `prefers-reduced-motion` (o `<html data-movimiento="reducido">`) no hay Lenis ni escenas fijas: las transiciones quedan como una franja estática.
+
+## Contenido de ejemplo
+Eventos sin fecha oficial, alojamientos, restaurantes, rutas y los textos del recorrido 3D son ficticios y están marcados "Ejemplo". El modelo 3D es una reconstrucción artística.
