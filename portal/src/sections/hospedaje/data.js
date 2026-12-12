@@ -10,6 +10,7 @@ import { asset } from '@/lib/asset';
  * El documento no trae tarifas: `price: null` muestra «Tarifa por confirmar». Cuando haya un precio real,
  * escríbalo en pesos (p. ej. 120000).
  * Los servicios salen solo de la descripción o de lo que se ve en las fotos (ver amenities.jsx).
+ * Un objeto con `sample: true` se marca en pantalla como «Ejemplo».
  *
  * `image`: foto de la tarjeta. `backdrop`: foto grande del fondo de la sección (si falta, se usa `image`).
  * `position` / `backdropPosition`: encuadre (object-position) de cada una.

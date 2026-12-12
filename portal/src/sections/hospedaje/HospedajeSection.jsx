@@ -6,7 +6,6 @@ import { LODGINGS, STAY_STEP_SVH } from './data';
 import { useStayScroll } from './useStayScroll';
 import { useRibbon } from './useRibbon';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { posterType } from '@/styles/theme';
 import NavSpace from '@/components/ui/NavSpace';
 import StayDetail from './components/StayDetail';
 import LodgingRibbon from './components/LodgingRibbon';
@@ -22,12 +21,10 @@ const Stage = styled.div`
   grid-template-areas: 'nav' 'intro' '.' 'detail' 'ribbon'; row-gap: clamp(.3rem, 1.4svh, 1rem);
 `;
 const Intro = styled.div`grid-area: intro; padding: clamp(.8rem, 4svh, 2.4rem) clamp(1rem, 4.6vw, 4rem) 0; max-width: 100%;`;
-const Kicker = styled.p`font: 600 clamp(1.2rem, 2.2vw, 1.9rem)/1 ${({ theme }) => theme.font.script}; color: ${({ theme }) => theme.color.goldLt}; text-shadow: 0 2px 4px rgb(0 0 0 / .5), 0 2px 16px rgb(0 0 0 / .5); margin-bottom: .2rem;`;
-const Title = styled.h2`${({ theme }) => posterType(theme, { onPhoto: true })} font-size: clamp(2.5rem, min(7.4vw, 9svh), 6.4rem);
-  /* Escritorio: una sola línea para dejar sitio a la ficha y a las postales. */
-  @media (min-width: 900px) { font-size: clamp(2.6rem, min(5.2vw, 8svh), 5.2rem); > span { display: inline-block; } > span + span { margin-left: .28em; } }`;
-const Line = styled.span`display: block; overflow: hidden; padding: .06em 0 .14em; margin-bottom: -.14em;`;
-const More = styled.em`font-style: normal; color: ${({ theme }) => theme.color.goldLt};`;
+const Title = styled.h2`font: clamp(2.4rem, min(7.2vw, 8.8svh), 5.9rem)/1.02 ${({ theme }) => theme.font.serif}; font-weight: 400; text-shadow: 0 4px 24px rgb(0 0 0 / .45);`;
+const Line = styled.span`display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em;`;
+const More = styled.em`font-family: 'Playfair Display', ${({ theme }) => theme.font.serif}; font-weight: 700; font-style: italic;
+  background: linear-gradient(180deg, #F6DE8A, #C9A227 90%); -webkit-background-clip: text; background-clip: text; color: transparent;`;
 const Sub = styled.p`margin-top: clamp(.5rem, 1.6svh, 1rem); max-width: 34ch; @media (min-width: 1024px) { max-width: 52ch; } font-size: clamp(1rem, min(1.9vw, 3.2svh), 1.6rem);
   @media (max-aspect-ratio: 1/1) { max-width: 23ch; } line-height: 1.35; text-shadow: 0 2px 14px rgb(0 0 0 / .6);
   @media (max-width: 699px) and (max-height: 700px) { display: none; }
@@ -87,7 +84,6 @@ export default function StayHero() {
         <SceneLayers lodgings={LODGINGS} active={active} reduced={reduced} />
         <NavSpace />
         <Intro>
-          <Kicker data-fade>Posadas, fincas y glamping</Kicker>
           <Title>
             <Line><span data-mask style={{ display: 'block' }}>Quédate</span></Line>
             <Line><span data-mask style={{ display: 'block' }}>un poco <More>más</More></span></Line>
