@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import styled from '@emotion/styled';
-import { formatCop } from '../data';
+import { formatCop, priceLabel } from '../data';
 import { RADIUS } from '../useRibbon';
 import { ChevronLeft, ChevronRight } from '@/components/ui/Icons';
 import { mq } from '@/styles/theme';
@@ -72,10 +72,11 @@ export default function LodgingRibbon({ lodgings, active, onSelect, itemsRef, co
           {lodgings.map((l, i) => (
             <Item key={l.id} ref={(el) => { itemsRef.current[i] = el; }}>
               <Card type="button" active={i === active} aria-current={i === active ? 'true' : undefined}
-                aria-label={`${l.name}, desde ${formatCop(l.price)} pesos por noche`} data-card
+                aria-label={`${l.name}, ${l.type}, ${priceLabel(l)}`} data-card
                 onClick={() => { if (!drag.current.moved && i !== active) onSelect(i); drag.current.moved = false; }}>
                 <img src={l.image} alt="" loading="eager" decoding="async" draggable="false" style={{ objectPosition: l.position }} />
-                <Text><span className="ej">Ejemplo</span><strong>{l.name}</strong><em>${formatCop(l.price)} <small>COP</small> / noche</em></Text>
+                <Text>{l.sample && <span className="ej">Ejemplo</span>}<strong>{l.name}</strong>
+                  {l.price ? <em>${formatCop(l.price)} <small>COP</small> / noche</em> : <em><small>{l.type}</small></em>}</Text>
                 <Dim aria-hidden="true" />
               </Card>
             </Item>

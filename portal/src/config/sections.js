@@ -1,5 +1,6 @@
 import { asset } from '@/lib/asset';
 import { EVENTOS_RESERVE } from '@/sections/eventos/layout';
+import { HOSPEDAJE_RESERVE, LODGINGS } from '@/sections/hospedaje/data';
 import fondoCocido from '@/sections/gastronomia/assets/fondo-cocido.webp';
 
 /**
@@ -22,8 +23,8 @@ export const SECTIONS = [
     load: () => import('@/sections/eventos/EventosSection'),
   },
   {
-    id: 'dormir', label: 'Dónde dormir', number: '03', reserve: '460svh',
-    title: 'Quédate un poco más', preview: asset('img/hospedaje/fondo-casa.webp'),
+    id: 'dormir', label: 'Dónde dormir', number: '03', reserve: HOSPEDAJE_RESERVE,
+    title: 'Quédate un poco más', preview: LODGINGS[0].backdrop,
     load: () => import('@/sections/hospedaje/HospedajeSection'),
   },
   {

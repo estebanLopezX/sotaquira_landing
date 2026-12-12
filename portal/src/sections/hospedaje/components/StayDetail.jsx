@@ -30,6 +30,10 @@ const Meta = styled.p`@media (max-height: 560px) { display: none; } display: fle
   span { display: inline-flex; align-items: center; gap: .45rem; } i { width: 1px; height: 1em; background: rgb(246 247 244 / .4); } svg { color: ${({ theme }) => theme.color.goldLt}; }`;
 const Price = styled.p`margin-top: clamp(.5rem, 1.6svh, .9rem); font-size: clamp(.9rem, 1.2vw, 1.05rem);
   strong { font-size: clamp(1.15rem, 1.8vw, 1.5rem); font-weight: 700; margin-left: .3rem; } small { font-size: .72em; color: ${({ theme }) => theme.color.mist}; }`;
+const Summary = styled.p`margin-top: clamp(.4rem, 1.2svh, .7rem); max-width: 46ch; font-size: clamp(.82rem, 1.05vw, .95rem); line-height: 1.4; color: ${({ theme }) => theme.color.mist};
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  @media (max-height: 800px) { display: none; }`;
+const Badge = styled.span`display: inline-block; margin-left: .5rem; padding: .05rem .45rem; border-radius: 999px; border: 1px dashed rgb(246 247 244 / .7); font-size: .58rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; vertical-align: middle;`;
 const Services = styled.ul`display: flex; padding: 0; margin-left: 0; list-style: none; flex-wrap: wrap; gap: .5rem 1.1rem; margin-top: clamp(.5rem, 1.6svh, .9rem); font-size: clamp(.72rem, .95vw, .82rem); color: ${({ theme }) => theme.color.mist};
   li { display: inline-flex; align-items: center; gap: .4rem; } svg { width: 16px; height: 16px; }`;
 const Action = styled.div`margin-top: clamp(.7rem, 2svh, 1.2rem);`;
@@ -49,11 +53,14 @@ export default function StayDetail({ lodging }) {
   return (
     <Card ref={ref} aria-live="polite" aria-label={`Alojamiento seleccionado: ${lodging.name}`}>
       <Bg aria-hidden="true" style={{ backgroundImage: `url(${lodging.image})`, backgroundPosition: lodging.position }} />
-      <Name data-reveal>{lodging.name}</Name>
+      <Name data-reveal>{lodging.name}{lodging.sample && <Badge>Ejemplo</Badge>}</Name>
       <Meta data-reveal>
         <span><Building /> {lodging.type}</span><i aria-hidden="true" /><span><Pin /> {lodging.location}</span>
       </Meta>
-      <Price data-reveal>Desde <strong>${formatCop(lodging.price)}</strong> <small>COP</small> / noche</Price>
+      {lodging.summary && <Summary data-reveal>{lodging.summary}</Summary>}
+      {lodging.price
+        ? <Price data-reveal>Desde <strong>${formatCop(lodging.price)}</strong> <small>COP</small> / noche</Price>
+        : <Price data-reveal><small>Tarifa por confirmar · Fuente: guía SITUR Sotaquirá</small></Price>}
       <Services data-reveal aria-label="Servicios">
         {lodging.amenities.map((k) => <li key={k}>{AMENITIES[k].icon}{AMENITIES[k].label}</li>)}
       </Services>

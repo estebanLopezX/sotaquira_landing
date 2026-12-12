@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { LODGINGS } from './data';
+import { LODGINGS, STAY_STEP_SVH } from './data';
 import { useStayScroll } from './useStayScroll';
 import { useRibbon } from './useRibbon';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -25,12 +25,12 @@ const Title = styled.h2`font: clamp(2.4rem, min(7.2vw, 8.8svh), 5.9rem)/1.02 ${(
 const Line = styled.span`display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em;`;
 const More = styled.em`font-family: 'Playfair Display', ${({ theme }) => theme.font.serif}; font-weight: 700; font-style: italic;
   background: linear-gradient(180deg, #F6DE8A, #C9A227 90%); -webkit-background-clip: text; background-clip: text; color: transparent;`;
-const Sub = styled.p`margin-top: clamp(.5rem, 1.6svh, 1rem); max-width: 34ch; font-size: clamp(1rem, min(1.9vw, 3.2svh), 1.6rem);
+const Sub = styled.p`margin-top: clamp(.5rem, 1.6svh, 1rem); max-width: 34ch; @media (min-width: 1024px) { max-width: 52ch; } font-size: clamp(1rem, min(1.9vw, 3.2svh), 1.6rem);
   @media (max-aspect-ratio: 1/1) { max-width: 23ch; } line-height: 1.35; text-shadow: 0 2px 14px rgb(0 0 0 / .6);
   @media (max-width: 699px) and (max-height: 700px) { display: none; }
   @media (min-width: 700px) and (max-height: 660px) { display: none; }`;
 
-const Note = styled.p`margin-top: .5rem; font-size: .74rem; letter-spacing: .04em; color: ${({ theme }) => theme.color.goldLt}; text-shadow: 0 1px 8px rgb(0 0 0 / .6); @media (max-height: 640px) { display: none; }`;
+const Note = styled.p`margin-top: .5rem; font-size: .74rem; letter-spacing: .04em; color: ${({ theme }) => theme.color.goldLt}; text-shadow: 0 1px 8px rgb(0 0 0 / .6); @media (max-height: 640px), (max-width: 699px) { display: none; }`;
 
 export default function StayHero() {
   const sectionRef = useRef(null);
@@ -79,9 +79,9 @@ export default function StayHero() {
   }, []);
 
   return (
-    <Section ref={sectionRef} style={{ '--span': `${n * 45}svh` }} aria-label="Dónde dormir en Sotaquirá">
+    <Section ref={sectionRef} style={{ '--span': `${n * STAY_STEP_SVH}svh` }} aria-label="Dónde dormir en Sotaquirá">
       <Stage>
-        <SceneLayers />
+        <SceneLayers lodgings={LODGINGS} active={active} reduced={reduced} />
         <NavSpace />
         <Intro>
           <Title>
@@ -89,7 +89,7 @@ export default function StayHero() {
             <Line><span data-mask style={{ display: 'block' }}>un poco <More>más</More></span></Line>
           </Title>
           <Sub data-fade>Descansa rodeado de la tranquilidad de nuestras montañas.</Sub>
-          <Note data-fade>Alojamientos, precios y servicios de ejemplo</Note>
+          <Note data-fade>Alojamientos y fotos de la guía SITUR Sotaquirá · tarifas por confirmar</Note>
         </Intro>
         <StayDetail key={LODGINGS[active].id} lodging={LODGINGS[active]} />
         <LodgingRibbon lodgings={LODGINGS} active={active} onSelect={select} itemsRef={itemsRef} containerRef={listRef} />
