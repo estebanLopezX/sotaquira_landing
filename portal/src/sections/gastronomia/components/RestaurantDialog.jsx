@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import styled from '@emotion/styled';
 import { Close, Clock, Pin, Pot } from '@/components/ui/Icons';
-import { mq } from '@/styles/theme';
+import { mq, posterType } from '@/styles/theme';
+import { PRICE_LABEL } from '../data';
 
 const Dialog = styled.dialog`
   width: min(560px, calc(100vw - 1.5rem)); max-height: calc(100svh - 1.5rem); padding: 0; border: 0; border-radius: 18px;
@@ -11,10 +12,6 @@ const Dialog = styled.dialog`
   @keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.98); } }
   ${mq.tablet} { width: min(600px, 90vw); }
 `;
-const ExampleTag = styled.span`
-  position: absolute; top: .6rem; left: .6rem; padding: .18rem .55rem; border-radius: 999px; font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-  background: rgb(255 253 248 / .92); color: ${({ theme }) => theme.color.terracotta}; border: 1px dashed currentColor;
-`;
 const Media = styled.div`position: relative; aspect-ratio: 16 / 8; img, svg { width: 100%; height: 100%; object-fit: cover; }`;
 const CloseBtn = styled.button`
   position: absolute; top: .6rem; right: .6rem; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%;
@@ -22,7 +19,7 @@ const CloseBtn = styled.button`
 `;
 const Body = styled.div`
   padding: 1.2rem 1.4rem 1.5rem; display: grid; gap: .8rem;
-  h2 { font: 400 1.6rem/1.15 ${({ theme }) => theme.font.serif}; }
+  h2 { ${({ theme }) => posterType(theme)} font-size: 1.9rem; color: ${({ theme }) => theme.color.cocoaDk}; }
   .cat { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: ${({ theme }) => theme.color.terracotta}; }
   dl { display: grid; gap: .55rem; padding: .9rem 1rem; border-radius: 12px; background: ${({ theme }) => theme.color.cream}; }
   dl div { display: flex; gap: .6rem; align-items: flex-start; font-size: .92rem; }
@@ -37,12 +34,10 @@ export default function RestaurantDialog({ restaurant: r, onClose }) {
     if (r && d && !d.open) d.showModal();
   }, [r]);
   if (!r) return null;
-  const price = '$'.repeat(r.price);
   return (
     <Dialog ref={ref} aria-labelledby="dlg-title" onClose={onClose} onClick={(e) => e.target === e.currentTarget && ref.current.close()}>
       <Media>
-        <img src={r.photo} alt={`Foto ilustrativa: ${r.dish}`} />
-        {r.example && <ExampleTag>Ejemplo</ExampleTag>}
+        <img src={r.photo} alt={r.photoAlt || r.dish} />
         <CloseBtn type="button" onClick={() => ref.current.close()} aria-label="Cerrar"><Close size={20} /></CloseBtn>
       </Media>
       <Body>
@@ -51,11 +46,11 @@ export default function RestaurantDialog({ restaurant: r, onClose }) {
         <p>{r.description}</p>
         <dl>
           <div><dt><Pot size={18} /><span className="sr-only">Plato destacado</span></dt><dd><strong>Para probar:</strong> {r.dish}</dd></div>
-          <div><dt><Pin size={18} /><span className="sr-only">Ubicación</span></dt><dd>{r.sector}, Sotaquirá</dd></div>
-          <div><dt><Clock size={18} /><span className="sr-only">Horario</span></dt><dd>{r.hours}</dd></div>
-          <div><dt aria-hidden="true">$</dt><dd><span className="sr-only">Precio: </span>{price} <span style={{ opacity: .6 }}>{r.price === 1 ? 'económico' : r.price === 2 ? 'moderado' : 'especial'}</span></dd></div>
+          <div><dt><Pin size={18} /><span className="sr-only">Ubicación</span></dt><dd>{r.sector === 'Sotaquirá' ? 'Sotaquirá, Boyacá' : `${r.sector}, Sotaquirá`}</dd></div>
+          <div><dt><Clock size={18} /><span className="sr-only">Horario</span></dt><dd>{r.hours || 'Horario por confirmar'}</dd></div>
+          <div><dt aria-hidden="true">$</dt><dd><span className="sr-only">Precio: </span>{r.price ? `${'$'.repeat(r.price)} ` : ''}<span style={{ opacity: r.price ? .6 : 1 }}>{PRICE_LABEL[r.price || 0]}</span></dd></div>
         </dl>
-        {r.example && <p className="note">Restaurante ficticio, creado como contenido de ejemplo; la foto es ilustrativa. Los datos reales los publicará la Alcaldía de Sotaquirá.</p>}
+        <p className="note">Información y fotos de la guía SITUR Sotaquirá. Horarios y precios por confirmar con el establecimiento.</p>
       </Body>
     </Dialog>
   );

@@ -14,8 +14,8 @@ export default function Footer() {
   return (
     <F>
       <div><img src={asset('img/comun/escudo.webp')} alt="" width="41" height="40" loading="lazy" /><span><strong>Sotaquirá</strong><br />Portal turístico · Alcaldía municipal</span></div>
-      <p>Prototipo. Eventos sin fecha oficial, alojamientos, restaurantes, rutas y textos marcados como ejemplo son contenido ficticio.
-        El modelo 3D de la plaza es una reconstrucción artística.</p>
+      <p>Alojamientos y restaurantes según la guía SITUR Sotaquirá. Horarios, tarifas y fechas por confirmar con cada establecimiento
+        y con la Alcaldía. El modelo 3D de la plaza es una reconstrucción artística.</p>
     </F>
   );
 }

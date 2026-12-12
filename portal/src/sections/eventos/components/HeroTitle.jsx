@@ -1,5 +1,5 @@
 import styled from '@emotion/styled';
-import { mq } from '@/styles/theme';
+import { mq, posterType } from '@/styles/theme';
 import { goToSection } from '@/lib/scroller';
 import { ArrowRight } from '@/components/ui/Icons';
 
@@ -10,13 +10,15 @@ const Wrap = styled.div`
 `;
 const H1 = styled.h2`font-weight: 400; font-family: ${({ theme }) => theme.font.serif}; line-height: 1.05;`;
 const Mask = styled.span`display: block; overflow: hidden; padding-bottom: .14em; margin-bottom: -.14em;`;
-const Kicker = styled(Mask)`font-size: clamp(1.05rem, 2.5vw, 2.35rem); text-shadow: 0 2px 14px rgb(0 0 0 / .55);`;
+/* «Lo que está pasando en» a mano (Caveat) sobre un rótulo grueso: el mismo par script + cartel de toda la página. */
+const Kicker = styled(Mask)`font: 600 clamp(1.35rem, 3vw, 2.6rem)/1.05 ${({ theme }) => theme.font.script}; color: ${({ theme }) => theme.color.goldLt};
+  text-shadow: 0 2px 4px rgb(0 0 0 / .55), 0 2px 18px rgb(0 0 0 / .55);`;
+/* Relleno sólido marfil + sombra de imprenta teja: sin degradado, se lee sobre cielo, montaña o iglesia. */
 const Gold = styled(Mask)`
-  font-size: clamp(2.9rem, 7.2vw, 6.6rem); line-height: 1.02;
-  span { display: block; background: linear-gradient(180deg, #c4d4ff 8%, ${({ theme }) => theme.color.goldLt} 38%, #64097b 85%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 12px rgb(0 0 0 / .45)); }
+  font-size: clamp(3.1rem, 8.6vw, 8rem); padding-top: .04em;
+  span { display: block; ${({ theme }) => posterType(theme, { onPhoto: true })} }
 `;
 const Sub = styled.p`margin-top: .7rem; max-width: 26ch; font-size: clamp(.95rem, 1.75vw, 1.6rem); line-height: 1.3; text-shadow: 0 2px 12px rgb(0 0 0 / .6);`;
-const Note = styled.p`margin-top: .45rem; font-size: .74rem; letter-spacing: .04em; color: ${({ theme }) => theme.color.goldLt}; text-shadow: 0 1px 8px rgb(0 0 0 / .6); @media (max-height: 640px) { display: none; }`;
 const Quote = styled.p`
   display: none; align-self: flex-start; max-width: 14ch; margin-top: .6rem; text-align: left; transform: rotate(-8deg);
   font: 600 clamp(1.4rem, 2.6vw, 2.5rem)/1.05 ${({ theme }) => theme.font.script}; color: ${({ theme }) => theme.color.goldLt}; text-shadow: 0 2px 12px rgb(0 0 0 / .6);
@@ -41,7 +43,6 @@ export default function HeroTitle() {
           <Gold><span data-mask>Sotaquirá</span></Gold>
         </H1>
         <Sub data-fade>Tradiciones, encuentros y momentos que vale la pena vivir</Sub>
-        <Note data-fade>Agenda de ejemplo · fechas por confirmar con la Alcaldía</Note>
         <div data-fade>
           <Skip href="#dormir" aria-label="Saltar eventos e ir a Dónde dormir"
             onClick={(e) => { e.preventDefault(); goToSection('dormir', { focus: true }); }}>

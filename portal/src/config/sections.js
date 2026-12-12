@@ -1,7 +1,7 @@
 import { asset } from '@/lib/asset';
 import { EVENTOS_RESERVE } from '@/sections/eventos/layout';
 import { HOSPEDAJE_RESERVE, LODGINGS } from '@/sections/hospedaje/data';
-import fondoCocido from '@/sections/gastronomia/assets/fondo-cocido.webp';
+import fotoColonial from '@/sections/gastronomia/assets/foto-colonial.webp';
 
 /**
  * Registro único de las secciones de la página, en orden.
@@ -29,7 +29,7 @@ export const SECTIONS = [
   },
   {
     id: 'gastronomia', label: 'Gastronomía', number: '04', reserve: '380svh',
-    title: 'Sabores que cuentan nuestra historia', preview: fondoCocido,
+    title: 'Sabores que cuentan nuestra historia', preview: fotoColonial,
     load: () => import('@/sections/gastronomia/GastronomiaSection'),
   },
   {

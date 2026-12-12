@@ -5,7 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { asset } from '@/lib/asset';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { setNavTone } from '@/lib/navTone';
-import { mq } from '@/styles/theme';
+import { mq, posterType } from '@/styles/theme';
 import Trail from './Trail';
 import DigitRoll from './DigitRoll';
 
@@ -30,11 +30,11 @@ const Wrap = styled.div`
 `;
 const Ridge = styled.svg`
   position: absolute; left: 0; width: 100%; bottom: 100%; height: clamp(40px, 9vw, 120px); margin-bottom: -1px; display: block;
-  path { fill: ${({ theme }) => theme.color.cream}; }
+  path { fill: ${({ theme }) => theme.color.paper}; }
 `;
 const Stage = styled.div`
   position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate;
-  background: ${({ theme }) => theme.color.cream}; color: ${({ theme }) => theme.color.ink};
+  background: ${({ theme }) => theme.color.paper}; color: ${({ theme }) => theme.color.cocoa};
   [data-static='true'] > & { position: relative; height: auto; min-height: 60svh; padding: 4rem 1rem 3rem; }
 `;
 const Topo = styled.div`
@@ -57,9 +57,9 @@ const Traveler = styled.div`
 `;
 const Counter = styled.div`
   margin-top: clamp(.6rem, 2svh, 1.2rem); display: grid; justify-items: center; gap: .2rem;
-  .num { font: 400 clamp(3rem, 7vw, 5.4rem)/1 ${({ theme }) => theme.font.serif}; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .num { ${({ theme }) => posterType(theme)} font-size: clamp(3.4rem, 8vw, 6.4rem); line-height: 1; font-variant-numeric: tabular-nums; color: ${({ theme }) => theme.color.cocoa}; }
   .to { display: flex; align-items: center; gap: .5rem; font: 700 .72rem ${({ theme }) => theme.font.sans}; letter-spacing: .22em; text-transform: uppercase; color: ${({ theme }) => theme.color.inkSoft}; }
-  .to b { font: 400 1.25rem/1 ${({ theme }) => theme.font.serif}; letter-spacing: 0; text-transform: none; color: ${({ theme }) => theme.color.terracotta}; }
+  .to b { font: 600 1.6rem/1 ${({ theme }) => theme.font.script}; letter-spacing: 0; text-transform: none; color: ${({ theme }) => theme.color.terracotta}; }
   .to::before, .to::after { content: ''; width: 22px; height: 1px; background: currentColor; opacity: .5; }
 `;
 const TrailBox = styled.div`
@@ -80,8 +80,8 @@ const Frame = styled.div`
 const CardText = styled.div`
   position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; text-align: center; padding: 0 6vw; color: ${({ theme }) => theme.color.warm};
   small { font: 700 clamp(.7rem, 1.1vw, .95rem) ${({ theme }) => theme.font.sans}; letter-spacing: .3em; text-transform: uppercase; color: ${({ theme }) => theme.color.goldLt}; }
-  strong { display: block; margin-top: .2em; font: 400 clamp(3.4rem, 12vw, 12rem)/.95 ${({ theme }) => theme.font.serif}; letter-spacing: -.02em; text-shadow: 0 10px 40px rgb(0 0 0 / .45); }
-  span { margin-top: .6em; font: italic clamp(1rem, 2vw, 1.8rem)/1.2 ${({ theme }) => theme.font.serif}; color: ${({ theme }) => theme.color.marfilDk}; }
+  strong { display: block; margin-top: .25em; ${({ theme }) => posterType(theme, { onPhoto: true })} font-size: clamp(3rem, 11vw, 11rem); }
+  span { margin-top: .5em; font: 600 clamp(1.3rem, 2.6vw, 2.4rem)/1.1 ${({ theme }) => theme.font.script}; color: ${({ theme }) => theme.color.goldLt}; text-shadow: 0 2px 12px rgb(0 0 0 / .5); }
 `;
 
 const RIDGE = 'M0 120 L0 78 C 60 70 110 40 170 46 C 230 52 260 88 330 80 C 400 72 430 18 520 22 C 610 26 640 74 720 70 C 800 66 830 34 900 36 C 980 38 1010 84 1090 80 C 1170 76 1200 40 1270 44 C 1340 48 1370 76 1440 72 L1440 120 Z';

@@ -1,85 +1,95 @@
 /*
- * CONTENIDO DE EJEMPLO
- * Los cinco restaurantes, sus horarios, precios y ubicaciones son ficticios. Las fotos de los platos son ilustrativas.
- * Sirven para diseñar y probar la página mientras la Alcaldía confirma el directorio oficial.
- * Para publicar un restaurante real: cambie `example: true` por `false` y reemplace los datos y las fotos.
- * Agregar más restaurantes basta con sumar objetos al arreglo: el recorrido se alarga solo.
+ * RESTAURANTES (datos editables). Agregar o quitar objetos basta: el recorrido se alarga o se acorta solo.
+ *
+ * Los seis lugares, sus descripciones y sus fotos vienen del documento «SITUR Sotaquirá turística y cultural»
+ * (fotos de los propios establecimientos). Las fotos se escalaron x4 con Real-ESRGAN y se retocaron levemente
+ * (ver scripts/gastronomia-imagenes.py).
+ * El documento no trae horarios, precios ni direcciones exactas: `hours: null` muestra «Horario por confirmar»
+ * y `price: null` muestra «Precios por confirmar». Cuando haya datos reales, escríbalos aquí
+ * (`price`: 1 económico, 2 moderado, 3 especial).
+ * `short`: nombre corto para el título grande y las miniaturas; `kind`: tipo de establecimiento.
+ * `tip`: consejo del caballo; solo repite lo que dice el documento sobre cada lugar.
  */
-import fondoCocido from './assets/fondo-cocido.webp';
-import fondoHojas from './assets/fondo-hojas.webp';
-import fondoTamal from './assets/fondo-tamal.webp';
-import fondoQueso from './assets/fondo-queso.webp';
-import fondoArepas from './assets/fondo-arepas.webp';
-import platoCocido from './assets/plato-cocido.webp';
-import platoHojas from './assets/plato-hojas.webp';
-import platoTamal from './assets/plato-tamal.webp';
-import platoQueso from './assets/plato-queso.webp';
-import platoArepas from './assets/plato-arepas.webp';
+import fondoNaty from './assets/fondo-naty.webp';
+import fondoColonial from './assets/fondo-colonial.webp';
+import fondoCasa from './assets/fondo-casa.webp';
+import fondoViviana from './assets/fondo-viviana.webp';
+import fondoPaulina from './assets/fondo-paulina.webp';
+import fondoOrigen from './assets/fondo-origen.webp';
+import fotoNaty from './assets/foto-naty.webp';
+import fotoColonial from './assets/foto-colonial.webp';
+import fotoCasa from './assets/foto-casa.webp';
+import fotoViviana from './assets/foto-viviana.webp';
+import fotoPaulina from './assets/foto-paulina.webp';
+import fotoOrigen from './assets/foto-origen.webp';
 
 export const RESTAURANTS = [
   {
-    id: 'fogon',
-    name: 'El Fogón Sotaquireño',
+    id: 'naty',
+    short: 'Naty', kind: 'Restaurante',
+    name: 'Restaurante Naty',
     category: 'Cocina tradicional',
-    dish: 'Cocido boyacense',
-    description: 'Cocina de leña y recetas de la abuela, servidas en loza de barro frente a la plaza. El cocido llega humeante, con papa, carne y hierbas de la huerta.',
-    sector: 'Alrededores de la plaza',
-    hours: 'Todos los días · 7:00 a 17:00',
-    price: 2,
-    tip: 'Pide el cocido con ají de la casa… ¡y guarda espacio para el postre!',
-    background: fondoCocido, photo: platoCocido,
-    example: true,
+    dish: 'Indios sotaquireños',
+    description: 'Embajadores de la gastronomía del municipio: sus «indios sotaquireños» han representado a Sotaquirá en festivales gastronómicos. También ofrecen guianza turística, cabalgatas ecológicas, apiturismo y productos locales.',
+    sector: 'Sotaquirá', hours: null, price: null,
+    tip: 'Pide los indios sotaquireños: un plato declarado patrimonio cultural del municipio.',
+    background: fondoNaty, photo: fotoNaty, photoAlt: 'Indios sotaquireños: envueltos en hoja con papa y presa, servidos en plato',
   },
   {
-    id: 'huerta',
-    name: 'La Huerta de Doña Inés',
-    category: 'Almuerzos',
-    dish: 'Caldo con envueltos de hoja',
-    description: 'Almuerzo de olla grande con lo que da la vereda: envueltos de maíz en hoja, papa criolla, arveja y presa de gallina en un caldo espeso.',
-    sector: 'Salida hacia la vereda',
-    hours: 'Lun a sáb · 11:30 a 15:30',
-    price: 1,
-    tip: 'El menú cambia cada día. Llega temprano: a la una ya no queda caldo.',
-    background: fondoHojas, photo: platoHojas,
-    example: true,
+    id: 'colonial',
+    short: 'El Parque Colonial', kind: 'Restaurante',
+    name: 'Restaurante El Parque Colonial',
+    category: 'Trucha arcoíris',
+    dish: 'Trucha almendrada',
+    description: 'Un lugar emblemático de Sotaquirá. Su especialidad es la trucha arcoíris en varias preparaciones, como la trucha almendrada y la trucha con salsa de arándanos.',
+    sector: 'Sotaquirá', hours: null, price: null,
+    tip: 'Si te gusta probar cosas nuevas, la trucha con salsa de arándanos es la de la casa.',
+    background: fondoColonial, photo: fotoColonial, photoAlt: 'Trucha rellena servida con verduras',
   },
   {
-    id: 'tamal',
-    name: 'La Casa del Tamal',
-    category: 'Gastronomía local',
-    dish: 'Tamal boyacense',
-    description: 'Tamales envueltos en hoja de plátano, con masa de maíz, verduras y carnes, cocinados a fuego lento desde la madrugada.',
-    sector: 'Casco urbano',
-    hours: 'Mar a dom · 6:30 a 14:00',
-    price: 1,
-    tip: 'Los domingos sale la tanda más grande. Acompáñalo con chocolate.',
-    background: fondoTamal, photo: platoTamal,
-    example: true,
+    id: 'casa',
+    short: 'Como en Casa', kind: 'Restaurante',
+    name: 'Restaurante Como en Casa',
+    category: 'Cocina típica sotaquireña',
+    dish: 'Comida casera boyacense',
+    description: 'Celebra la gastronomía tradicional del municipio con sabor casero. Abre sus espacios para cumpleaños, cenas navideñas y encuentros en familia.',
+    sector: 'Sotaquirá', hours: null, price: null,
+    tip: '¿Celebras algo? Aquí reservan espacios para eventos y reuniones familiares.',
+    background: fondoCasa, photo: fotoCasa, photoAlt: 'Plato de comida casera sobre una mesa de madera',
   },
   {
-    id: 'quesera',
-    name: 'Quesera Los Corceles',
-    category: 'Producto local',
-    dish: 'Queso campesino madurado',
-    description: 'Quesos artesanales de pequeños productores lecheros. Se pueden probar en la tienda y llevar para el camino.',
-    sector: 'Zona rural (vereda de ejemplo)',
-    hours: 'Lun a sáb · 8:00 a 16:00',
-    price: 2,
-    tip: 'Pregunta por la cata: te dejan probar tres quesos de distinta maduración.',
-    background: fondoQueso, photo: platoQueso,
-    example: true,
+    id: 'viviana',
+    short: 'Villa Viviana', kind: 'Restaurante campestre',
+    name: 'Restaurante Campestre Villa Viviana',
+    category: 'Granja y naturaleza',
+    dish: 'Trucha arcoíris',
+    description: 'Espacios naturales, animales de granja y trucha arcoíris en todas sus presentaciones. Atiende fines de semana y eventos especiales, a 3 km de la Cascada Chontales.',
+    sector: 'A 3 km de la Cascada Chontales', hours: 'Fines de semana y eventos especiales', price: null,
+    tip: 'Combínalo con la caminata a la Cascada Chontales: queda a solo 3 km.',
+    background: fondoViviana, photo: fotoViviana, photoAlt: 'Letrero de madera del restaurante Villa Viviana en el jardín',
   },
   {
-    id: 'cafe',
-    name: 'Café del Parque',
-    category: 'Desayunos',
-    dish: 'Arepas boyacenses con chocolate',
-    description: 'Arepas dulces asadas en tiesto, rellenas de cuajada, con chocolate de mesa batido con molinillo y vista a la iglesia.',
-    sector: 'Frente al parque principal',
-    hours: 'Todos los días · 6:00 a 12:00',
-    price: 1,
-    tip: 'Mi favorito para empezar el día antes de subir al mirador.',
-    background: fondoArepas, photo: platoArepas,
-    example: true,
+    id: 'paulina',
+    short: 'Doña Paulina', kind: 'Restaurante',
+    name: 'Restaurante Doña Paulina',
+    category: 'Tradición de décadas',
+    dish: 'Cocina tradicional',
+    description: 'Más que un restaurante, un legado: durante décadas ha sido punto de encuentro de familias y visitantes que buscan buena comida en un ambiente cálido.',
+    sector: 'Sotaquirá', hours: null, price: null,
+    tip: 'Es el restaurante más antiguo del pueblo. Pregunta por su historia.',
+    background: fondoPaulina, photo: fotoPaulina, photoAlt: 'Entrada del restaurante Doña Paulina con su arco de ladrillo',
+  },
+  {
+    id: 'origen',
+    short: 'Sabor de Origen', kind: 'Parador turístico',
+    name: 'Parador Turístico Sabor de Origen',
+    category: 'Quesos y lácteos',
+    dish: 'Queso Paipa',
+    description: 'Experiencias gastronómicas y culturales que rescatan los saberes de Sotaquirá y Boyacá, en especial los quesos y derivados lácteos.',
+    sector: 'Sotaquirá', hours: null, price: null,
+    tip: 'Para llevar de recuerdo: quesos y derivados lácteos de la región.',
+    background: fondoOrigen, photo: fotoOrigen, photoAlt: 'Quesos Paipa apilados con su etiqueta',
   },
 ];
+
+export const PRICE_LABEL = ['Precios por confirmar', 'Económico', 'Moderado', 'Especial'];

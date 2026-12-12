@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { keyframes } from '@emotion/react';
-import { mq } from '@/styles/theme';
+import { mq, posterType } from '@/styles/theme';
 import NavSpace from '@/components/ui/NavSpace';
-import { RESTAURANTS } from './data';
+import { RESTAURANTS, PRICE_LABEL } from './data';
 import { useScrollSteps } from './useScrollSteps';
 import { GoldButton } from '@/components/ui/GoldButton';
 import RestaurantDialog from './components/RestaurantDialog';
@@ -17,7 +17,6 @@ import caballo from './assets/caballo-v2.webp';
  */
 const N = RESTAURANTS.length;
 const pad = (n) => String(n).padStart(2, '0');
-const PRICE = ['', 'Económico', 'Moderado', 'Especial'];
 
 const Wrapper = styled.div`
   position: relative; height: calc(100svh + ${N - 1} * 70svh);
@@ -38,7 +37,8 @@ const Backs = styled.div`
   }
   img[data-on='true'] { opacity: 1; }
   /* Móvil: la foto ocupa la parte alta para que el plato quede a la vista entre el caballo y la ficha. */
-  ${mq.tablet} { img { height: 100%; } }
+  /* Pantallas grandes: la foto del lugar queda de ambiente (desenfocada); la foto nítida va en la postal. */
+  ${mq.tablet} { img { height: 100%; inset: -2%; width: 104%; height: 104%; filter: blur(5px) brightness(.82) saturate(1.05); } }
   ${mq.desktop} { img { object-position: 56% 60%; } }
 `;
 const Shade = styled.div`
@@ -68,8 +68,7 @@ const Info = styled.div`
   .anim { display: grid; gap: .55rem; animation: ${fade} .45s ease both; }
   .tags { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
   .cat { color: ${({ theme }) => theme.color.goldLt}; }
-  .ej { padding: .12rem .55rem; border-radius: 999px; border: 1px dashed rgb(246 247 244 / .75); letter-spacing: .08em; }
-  h3 { font: 400 clamp(2rem, 4.6vw, 3.9rem)/1.02 ${({ theme }) => theme.font.serif}; letter-spacing: -.01em; text-wrap: balance;
+  h3 { ${({ theme }) => posterType(theme, { onPhoto: true })} font-size: clamp(2.1rem, 4.8vw, 4.3rem); text-wrap: balance; padding-top: .05em;
        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .dish { display: flex; align-items: center; gap: .5rem; font: 600 clamp(1.25rem, 2vw, 1.65rem)/1.1 ${({ theme }) => theme.font.script}; color: ${({ theme }) => theme.color.goldLt}; }
   .desc { color: rgb(246 247 244 / .88); font-size: .95rem; max-width: 31rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -91,6 +90,20 @@ const BigNum = styled.span`
   ${mq.desktop} { right: auto; left: 34vw; top: 4vh; }
 `;
 
+/* ---------- Postal: la foto real, nítida y enmarcada en papel crema (solo tableta y escritorio) ---------- */
+const postalIn = keyframes`from { opacity: 0; transform: translateY(14px) rotate(-1deg) scale(.97); } to { opacity: 1; transform: rotate(-3deg); }`;
+const Postal = styled.figure`
+  display: none; position: absolute; z-index: 0; margin: 0; pointer-events: none;
+  padding: 10px 10px 2.5rem; border-radius: 14px; background: ${({ theme }) => theme.color.paperLt};
+  box-shadow: 0 30px 60px -12px rgb(0 0 0 / .65); transform: rotate(-3deg); animation: ${postalIn} .55s ${({ theme }) => theme.ease} both;
+  img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+  figcaption { position: absolute; left: 14px; right: 14px; bottom: .55rem; line-height: 1.3; font: 600 1.05rem/1.1 ${({ theme }) => theme.font.script}; color: ${({ theme }) => theme.color.cocoa};
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  ${mq.tablet} { display: block; top: 3.6rem; right: calc(var(--px) + 1vw); width: clamp(220px, 30vw, 300px); }
+  ${mq.desktop} { top: max(3.5rem, 9svh); right: calc(var(--px) + 3vw); width: clamp(240px, 22vw, 340px); }
+  @media (min-width: 1024px) and (max-height: 760px) { width: clamp(200px, 17vw, 260px); }
+`;
+
 /* ---------- Caballo (una sola instancia) ---------- */
 const pop = keyframes`from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; }`;
 const Guide = styled.figure`
@@ -109,7 +122,7 @@ const Bubble = styled.figcaption`
   font: 600 .98rem/1.12 ${({ theme }) => theme.font.script}; box-shadow: 0 12px 28px rgb(0 0 0 / .35);
   animation: ${pop} .4s ease both;
   small { display: block; margin-bottom: .15rem; font: 700 .58rem ${({ theme }) => theme.font.sans}; letter-spacing: .14em; text-transform: uppercase; color: ${({ theme }) => theme.color.terracotta}; }
-  ${mq.desktop} { top: -16%; width: clamp(210px, 17vw, 260px); padding: .8rem 1rem; font-size: 1.15rem; }
+  ${mq.desktop} { top: -2%; right: calc(100% - 1rem); width: clamp(210px, 17vw, 260px); padding: .8rem 1rem; font-size: 1.15rem; }
 `;
 
 /* ---------- Controles inferiores ---------- */
@@ -150,8 +163,7 @@ const Mini = styled.button`
   .ph img { width: 100%; height: 100%; object-fit: cover; }
   .tx { display: grid; gap: .1rem; min-width: 0; }
   .n { display: flex; align-items: center; gap: .4rem; font: 400 .74rem ${({ theme }) => theme.font.serif}; color: ${({ theme }) => theme.color.terracotta}; }
-  .ej { font: 700 .55rem ${({ theme }) => theme.font.sans}; letter-spacing: .08em; text-transform: uppercase; padding: .05rem .35rem; border-radius: 999px; border: 1px dashed currentColor; }
-  strong { font-size: .86rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  strong { font-family: ${({ theme }) => theme.font.poster}; font-weight: 800; font-stretch: 92%; text-transform: uppercase; font-size: .8rem; line-height: 1.18; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   ${mq.desktop} { grid-template-columns: 64px minmax(0, 1fr); strong { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .d { display: none; } }
   .d { font-size: .74rem; color: ${({ theme }) => theme.color.inkSoft}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   &:hover { background: #FFFDF8; }
@@ -204,8 +216,13 @@ export default function GastronomiaSection() {
           <BigNum aria-hidden="true" key={`n${active}`}>{pad(active + 1)}</BigNum>
           <Editorial>
             <h2>Sabores que cuentan nuestra historia</h2>
-            <p>Ruta del sabor · Contenido de ejemplo</p>
+            <p>Ruta del sabor · Restaurantes de la guía SITUR Sotaquirá</p>
           </Editorial>
+
+          <Postal key={`p${active}`} aria-hidden="true">
+            <img src={r.photo} alt="" decoding="async" />
+            <figcaption>{r.dish}</figcaption>
+          </Postal>
 
           <Guide aria-label="Consejo del caballo">
             <Bubble key={`b${active}`}><small>Consejo de la casa</small>{r.tip}</Bubble>
@@ -214,14 +231,14 @@ export default function GastronomiaSection() {
 
           <Info>
             <div className="anim" key={r.id}>
-              <p className="tags"><span className="cat">{r.category}</span>{r.example && <span className="ej">Ejemplo</span>}</p>
-              <h3 id="parada-actual">{r.name}</h3>
+              <p className="tags"><span className="cat">{r.kind} · {r.category}</span></p>
+              <h3 id="parada-actual"><span className="sr-only">{r.kind} </span>{r.short}</h3>
               <p className="dish"><Pot size={20} />{r.dish}</p>
               <p className="desc">{r.description}</p>
               <p className="meta">
                 <span><Pin size={16} />{r.sector}</span>
-                <span><Clock size={16} />{r.hours}</span>
-                <span><b aria-hidden="true">{'$'.repeat(r.price)}</b><span className="sr-only">Precio: </span>{PRICE[r.price]}</span>
+                <span><Clock size={16} />{r.hours || 'Horario por confirmar'}</span>
+                <span>{r.price ? <b aria-hidden="true">{'$'.repeat(r.price)}</b> : null}<span className="sr-only">Precio: </span>{PRICE_LABEL[r.price || 0]}</span>
               </p>
             </div>
             <div className="actions">
@@ -244,12 +261,12 @@ export default function GastronomiaSection() {
                 <Mini
                   ref={(el) => { btns.current[i] = el; }} type="button"
                   aria-current={i === active} onClick={() => goTo(i)} onKeyDown={(e) => onKey(e, i)}
-                  aria-label={`Parada ${i + 1} de ${N}: ${x.name}, ${x.dish}${x.example ? ' (ejemplo)' : ''}`}
+                  aria-label={`Parada ${i + 1} de ${N}: ${x.name}, ${x.dish}`}
                 >
                   <span className="ph"><img src={x.photo} alt="" decoding="async" /></span>
                   <span className="tx">
-                    <span className="n">{pad(i + 1)}{x.example && <span className="ej">Ejemplo</span>}</span>
-                    <strong>{x.name}</strong>
+                    <span className="n">{pad(i + 1)}</span>
+                    <strong>{x.short}</strong>
                     <span className="d">{x.dish}</span>
                   </span>
                 </Mini>

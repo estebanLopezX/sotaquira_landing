@@ -7,14 +7,15 @@ import sabores960 from './assets/rutas/sabores-960.webp';
 import cultura480 from './assets/rutas/cultura-480.webp';
 import cultura960 from './assets/rutas/cultura-960.webp';
 
-// CONTENIDO DE EJEMPLO: distancias, tiempos, paradas y recomendaciones son ficticios.
-// Para publicar una ruta real: cambie `example` a false y reemplace los datos.
+// Rutas temáticas. Distancia, duración y dificultad aún no están medidas: `km`, `hours` y `level` en null
+// muestran «por confirmar». Cuando la Alcaldía las mida, escriba los valores (p. ej. km: 4.2, hours: 2, level: 'Media').
+// Las paradas y recomendaciones son una propuesta para validar con la Alcaldía.
 // `points` son los números del mapa turístico (data/places.js) que la ruta resalta.
 export const ROUTES = [
   {
     id: 'historia',
     name: 'Ruta de la Historia',
-    km: 4.2, hours: 2, level: 'Media',
+    km: null, hours: null, level: null,
     summary: 'Camina por los lugares donde la historia de Sotaquirá todavía permanece viva.',
     intro: 'Un recorrido a pie por el casco urbano: la plaza, el templo y el monumento a los Corceles de la Libertad, con paradas para conocer las historias de la Campaña Libertadora que se cuentan en el pueblo.',
     img: { sm: historia480, lg: historia960, alt: 'Iglesia de Sotaquirá con el monumento de los corceles en la plaza' },
@@ -26,12 +27,11 @@ export const ROUTES = [
       { name: 'Casa de la Cultura', note: 'Fotografías antiguas y archivo del municipio.' },
     ],
     start: 'Plaza Principal', best: 'Mañanas, de 8:00 a 11:00', bring: ['Zapatos cómodos', 'Agua', 'Protector solar'],
-    example: true,
   },
   {
     id: 'naturaleza',
     name: 'Ruta de la Naturaleza',
-    km: 8.5, hours: 3, level: 'Baja',
+    km: null, hours: null, level: null,
     summary: 'Disfruta de paisajes, montañas y cascadas únicas.',
     intro: 'Sendero rural que sale del pueblo hacia las veredas altas, cruza bosque de niebla y termina en una cascada. Pendientes suaves; algunos tramos pueden estar húmedos.',
     img: { sm: naturaleza480, lg: naturaleza960, alt: 'Cascada entre vegetación de bosque andino' },
@@ -41,15 +41,14 @@ export const ROUTES = [
       { name: 'Camino de la vereda', note: 'Cercas de piedra y cultivos de ladera.' },
       { name: 'Mirador del valle', note: 'Vista de todo el casco urbano.' },
       { name: 'Bosque de niebla', note: 'Frailejones y aves de montaña.' },
-      { name: 'Cascadas', note: 'Descanso y regreso por el mismo camino.' },
+      { name: 'Cascada Chontales', note: 'Caída de agua de 60 metros; descanso y regreso por el mismo camino.' },
     ],
     start: 'Plaza Principal', best: 'Temporada seca (diciembre a marzo)', bring: ['Botas', 'Impermeable', 'Abrigo', 'Refrigerio'],
-    example: true,
   },
   {
     id: 'sabores',
     name: 'Ruta de los Sabores',
-    km: 3.8, hours: 3, level: 'Baja',
+    km: null, hours: null, level: null,
     summary: 'Una experiencia gastronómica que despierta los sentidos.',
     intro: 'Un paseo corto y sin afanes para probar la cocina boyacense: desayuno campesino, cocina tradicional, quesos de la región y algo dulce para cerrar.',
     img: { sm: sabores480, lg: sabores960, alt: 'Plato de cocido boyacense servido en loza de barro' },
@@ -61,12 +60,11 @@ export const ROUTES = [
       { name: 'Café del pueblo', note: 'Postres caseros y aromáticas.' },
     ],
     start: 'Plaza Principal', best: 'Fines de semana, desde las 9:00', bring: ['Buen apetito', 'Efectivo'],
-    example: true,
   },
   {
     id: 'cultura',
     name: 'Ruta de la Cultura',
-    km: 5.1, hours: 3, level: 'Media',
+    km: null, hours: null, level: null,
     summary: 'Tradición, arte y patrimonio en cada rincón.',
     intro: 'Danzas, música de cuerda y oficios tradicionales. La ruta visita talleres de artesanos y termina en la plaza, donde suelen presentarse los grupos de danza.',
     img: { sm: cultura480, lg: cultura960, alt: 'Grupo de danza folclórica con trajes típicos en la plaza' },
@@ -79,11 +77,10 @@ export const ROUTES = [
       { name: 'Plaza Principal', note: 'Presentación de danzas (según programación).' },
     ],
     start: 'Casa de la Cultura', best: 'Festividades y fines de semana', bring: ['Cámara', 'Abrigo para la tarde'],
-    example: true,
   },
 ];
 
-// Sección «Todas las rutas»: por ahora son COPIAS de las cuatro rutas de ejemplo, para ver cómo luce
-// la página con más rutas. Reemplazarlas por rutas reales (o borrarlas) cuando lleguen los datos.
-export const MORE_ROUTES = [1, 2].flatMap((n) => ROUTES.map((r) => ({ ...r, id: `${r.id}-${n}` })));
+// Sección «Todas las rutas»: rutas adicionales. Vacía por ahora (la sección no se muestra);
+// agregue aquí objetos con la misma forma que ROUTES cuando haya más rutas reales.
+export const MORE_ROUTES = [];
 export const ALL_ROUTES = [...ROUTES, ...MORE_ROUTES];
