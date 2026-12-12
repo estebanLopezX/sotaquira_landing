@@ -16,6 +16,41 @@ import { CameraPath } from './CameraPath';
  * Rendimiento: las sombras se calculan una vez (la escena y el sol no se mueven), la oclusión solo en
  * equipos que la aguantan y la calidad baja sola si los fotogramas tardan demasiado.
  */
+// Banderas (v14): cada tela tiene u = 0 en el asta. El sombreador de vértices rehace la tela desde
+// su uv con una onda que crece hacia el extremo libre; el mismo viento para las tres con una fase
+// por bandera (extras del nodo). t = 0 es la pose guardada en el GLB, la que ve movimiento reducido.
+const flagTime = { value: 0 };
+function wireFlag(mesh, data) {
+  mesh.castShadow = false;
+  mesh.frustumCulled = false;
+  // La compresión (cuantización) mueve escala y desplazamiento al nodo; la tela se rehace en el
+  // espacio del grupo de la bandera, así que el nodo vuelve a la identidad.
+  mesh.position.set(0, 0, 0);
+  mesh.quaternion.identity();
+  mesh.scale.set(1, 1, 1);
+  const material = mesh.material;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uFlagTime = flagTime;
+    shader.uniforms.uFlag = { value: new THREE.Vector3(data.phase || 0, data.length || 1.35, data.height || 0.9) };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+uniform float uFlagTime; uniform vec3 uFlag;
+vec3 flagPoint(vec2 q, out vec3 n) {
+  float u = q.x, v = q.y, ph = uFlag.x, L = uFlag.y, H = uFlag.z, t = uFlagTime;
+  float k = 6.2831853 * 1.4;
+  float a = .20 * pow(max(u, 1e-4), 1.4);
+  float s1 = k * u - 2.6 * t + ph + .7 * v, s2 = 2.3 * k * u - 4.1 * t + 1.7 * ph;
+  float w = sin(s1) + .35 * sin(s2);
+  float dndu = .28 * pow(max(u, 1e-4), .4) * w + a * (k * cos(s1) + .805 * k * cos(s2));
+  n = normalize(vec3(-H * dndu, L * H, .7 * L * a * cos(s1)));
+  return vec3(u * L - .04 * u * u, a * w, -v * H - .05 * u * u * (1. - v));
+}`)
+      .replace('#include <beginnormal_vertex>', 'vec3 flagNormal; vec3 flagPos = flagPoint(uv, flagNormal);\nvec3 objectNormal = flagNormal;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = flagPos;');
+  };
+  material.needsUpdate = true;
+}
+
 export default class PlazaScene {
   constructor(canvas, { reducedMotion = false, onOverlay } = {}) {
     this.canvas = canvas;
@@ -68,16 +103,16 @@ export default class PlazaScene {
   #setupLights() {
     const { scene } = this;
     // Sol bajo de atardecer, relleno frío del cielo y un contraluz cálido para leer el metal.
-    this.sun = new THREE.DirectionalLight('#ffd2a1', 3.1);
+    this.sun = new THREE.DirectionalLight('#ffc890', 3.2);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(this.quality.shadowSize, this.quality.shadowSize);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 3;
-    Object.assign(this.sun.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 1, far: 110 });
-    this.sky = new THREE.HemisphereLight('#a9c4e6', '#7a5040', 1.05);
-    this.fill = new THREE.DirectionalLight('#d6d2e6', 0.95);
-    this.rim = new THREE.DirectionalLight('#ffb27a', 1.1);
+    Object.assign(this.sun.shadow.camera, { left: -33, right: 33, top: 33, bottom: -33, near: 1, far: 120 });
+    this.sky = new THREE.HemisphereLight('#8eaee0', '#6e4a3a', 0.95);
+    this.fill = new THREE.DirectionalLight('#a9bde6', 0.8);
+    this.rim = new THREE.DirectionalLight('#f4b8a0', 0.55);
     scene.add(this.sun, this.sun.target, this.sky, this.fill, this.fill.target, this.rim, this.rim.target);
   }
 
@@ -121,6 +156,9 @@ export default class PlazaScene {
       for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) {
         if (material?.[key]) material[key].anisotropy = maxAniso;
       }
+      // La figura alada se separa del atardecer: algo más de relleno del cielo en su bronce.
+      if (/(figura|alada)/.test(name) && material?.metalness > 0.5) material.envMapIntensity = 1.45;
+      if (node.parent?.userData?.flag) wireFlag(node, node.parent.userData);
     });
     // Reflejos cálidos del atardecer en el bronce: el domo del cielo se prefiltra como mapa de entorno.
     if (skyMesh) {
@@ -146,7 +184,7 @@ export default class PlazaScene {
     const center = this.path.get('Recorrido · Corceles de cerca')?.target || new THREE.Vector3();
     // El frustum de sombras cubre el monumento y la iglesia al otro lado de la calle (≈29 m).
     const middle = center.clone().add(new THREE.Vector3(5, 0, -11));
-    this.sun.position.set(middle.x + 16, middle.y + 13, middle.z + 12);
+    this.sun.position.set(middle.x + 16, middle.y + 10.5, middle.z + 12); // v12: same azimuth as the sky glow
     this.sun.target.position.copy(middle);
     this.rim.position.set(center.x - 6, center.y + 9, center.z - 20);
     this.rim.target.position.copy(center);
@@ -238,6 +276,7 @@ export default class PlazaScene {
   frame(dt) {
     const { state, camera } = this;
     this.time += dt;
+    flagTime.value = this.reducedMotion ? 0 : this.time;
     const k = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 3.2);
     const ko = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 6);
     state.smoothP += (state.p - state.smoothP) * k;
