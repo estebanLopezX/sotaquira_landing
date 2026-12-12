@@ -68,16 +68,16 @@ export default class PlazaScene {
   #setupLights() {
     const { scene } = this;
     // Sol bajo de atardecer, relleno frío del cielo y un contraluz cálido para leer el metal.
-    this.sun = new THREE.DirectionalLight('#ffd2a1', 3.1);
+    this.sun = new THREE.DirectionalLight('#ffc890', 3.2);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(this.quality.shadowSize, this.quality.shadowSize);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.03;
     this.sun.shadow.radius = 3;
     Object.assign(this.sun.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 1, far: 110 });
-    this.sky = new THREE.HemisphereLight('#a9c4e6', '#7a5040', 1.05);
-    this.fill = new THREE.DirectionalLight('#d6d2e6', 0.95);
-    this.rim = new THREE.DirectionalLight('#ffb27a', 1.1);
+    this.sky = new THREE.HemisphereLight('#8eaee0', '#6e4a3a', 0.95);
+    this.fill = new THREE.DirectionalLight('#a9bde6', 0.8);
+    this.rim = new THREE.DirectionalLight('#f4b8a0', 0.55);
     scene.add(this.sun, this.sun.target, this.sky, this.fill, this.fill.target, this.rim, this.rim.target);
   }
 
@@ -146,7 +146,7 @@ export default class PlazaScene {
     const center = this.path.get('Recorrido · Corceles de cerca')?.target || new THREE.Vector3();
     // El frustum de sombras cubre el monumento y la iglesia al otro lado de la calle (≈29 m).
     const middle = center.clone().add(new THREE.Vector3(5, 0, -11));
-    this.sun.position.set(middle.x + 16, middle.y + 13, middle.z + 12);
+    this.sun.position.set(middle.x + 16, middle.y + 10.5, middle.z + 12); // v12: same azimuth as the sky glow
     this.sun.target.position.copy(middle);
     this.rim.position.set(center.x - 6, center.y + 9, center.z - 20);
     this.rim.target.position.copy(center);
