@@ -1,5 +1,4 @@
 import styled from '@emotion/styled';
-import { ALL_EVENTS_HREF } from '../data';
 import { ArrowRight } from '@/components/ui/Icons';
 
 const Card = styled.button`
@@ -16,11 +15,12 @@ const Thumb = styled.img`width: 52px; height: 52px; flex: none; border-radius: 5
 const Month = styled.span`display: grid; color: ${({ theme }) => theme.color.goldLt}; font-weight: 500; font-size: .95rem; em { font-style: normal; font-size: .75rem; color: ${({ theme }) => theme.color.mist}; }`;
 
 export default function NextEventCard({ next, onGo }) {
+  // Después del último evento registrado: no se inventa nada, se ofrece volver al comienzo del año.
   if (!next) {
     return (
-      <Card as="a" href={ALL_EVENTS_HREF} aria-label="Ver todos los eventos">
-        <small>Has llegado al final del año</small>
-        <strong>Ver todos los eventos</strong>
+      <Card type="button" onClick={onGo} aria-label="No hay más eventos registrados este año. Volver a enero">
+        <small>No hay más eventos registrados este año</small>
+        <strong>Volver a enero</strong>
         <Meta><span /><ArrowRight size={20} /></Meta>
       </Card>
     );

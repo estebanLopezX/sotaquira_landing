@@ -1,5 +1,7 @@
 import styled from '@emotion/styled';
 import { mq } from '@/styles/theme';
+import { goToSection } from '@/lib/scroller';
+import { ArrowRight } from '@/components/ui/Icons';
 
 const Wrap = styled.div`
   grid-area: title; align-self: start; display: flex; justify-content: space-between; gap: 1rem;
@@ -21,6 +23,15 @@ const Quote = styled.p`
   ${mq.tablet} { display: block; }  
 `;
 
+/* Botón secundario (borde dorado, sin relleno): se distingue del dorado sólido de «Descubrir evento». */
+const Skip = styled.a`
+  display: inline-flex; align-items: center; gap: .45rem; margin-top: clamp(.45rem, 1.4svh, .9rem); padding: .4rem .95rem .4rem 1.05rem;
+  border: 1.5px solid ${({ theme }) => theme.color.gold}; border-radius: 999px; background: rgb(20 33 31 / .45); backdrop-filter: blur(6px);
+  font: 600 .82rem ${({ theme }) => theme.font.sans}; color: ${({ theme }) => theme.color.goldLt}; text-decoration: none; white-space: nowrap;
+  transition: background .3s, color .3s, transform .3s ${({ theme }) => theme.ease};
+  &:hover { background: rgb(201 162 39 / .2); color: ${({ theme }) => theme.color.warm}; transform: translateX(2px); }
+`;
+
 export default function HeroTitle() {
   return (
     <Wrap data-anim="title">
@@ -31,6 +42,12 @@ export default function HeroTitle() {
         </H1>
         <Sub data-fade>Tradiciones, encuentros y momentos que vale la pena vivir</Sub>
         <Note data-fade>Agenda de ejemplo · fechas por confirmar con la Alcaldía</Note>
+        <div data-fade>
+          <Skip href="#dormir" aria-label="Saltar eventos e ir a Dónde dormir"
+            onClick={(e) => { e.preventDefault(); goToSection('dormir', { focus: true }); }}>
+            Saltar eventos <ArrowRight size={16} />
+          </Skip>
+        </div>
       </div>
       <Quote data-fade aria-hidden="true">¡La cultura también es nuestro paisaje!</Quote>
     </Wrap>

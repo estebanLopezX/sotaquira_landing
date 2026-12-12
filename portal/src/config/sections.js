@@ -1,4 +1,5 @@
 import { asset } from '@/lib/asset';
+import { EVENTOS_RESERVE } from '@/sections/eventos/layout';
 import fondoCocido from '@/sections/gastronomia/assets/fondo-cocido.webp';
 
 /**
@@ -16,7 +17,7 @@ export const SECTIONS = [
     load: () => import('@/sections/plaza/PlazaSection'), eager: true,
   },
   {
-    id: 'eventos', label: 'Eventos', number: '02', reserve: '310svh',
+    id: 'eventos', label: 'Eventos', number: '02', reserve: EVENTOS_RESERVE,
     title: 'Lo que está pasando', preview: asset('img/eventos/torrentismo.webp'),
     load: () => import('@/sections/eventos/EventosSection'),
   },
