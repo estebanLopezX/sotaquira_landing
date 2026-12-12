@@ -1,0 +1,274 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { EmbeddedTextures } from './EmbeddedTextures';
+import { CameraPath } from './CameraPath';
+
+/**
+ * Escena 3D de la plaza (Corceles de la Libertad e iglesia).
+ *
+ * Clase imperativa, sin React: la sección solo le pasa el progreso del scroll (0–1) y le dice cuándo
+ * dibujar. Así React no se vuelve a renderizar por fotograma.
+ *
+ * Realismo: sombras suaves del sol bajo, reflejos del cielo en el bronce (mapa de entorno), oclusión
+ * ambiental GTAO en las juntas y bajo los caballos, filtrado anisótropo en el adoquín y la teja.
+ * Rendimiento: las sombras se calculan una vez (la escena y el sol no se mueven), la oclusión solo en
+ * equipos que la aguantan y la calidad baja sola si los fotogramas tardan demasiado.
+ */
+export default class PlazaScene {
+  constructor(canvas, { reducedMotion = false, onOverlay } = {}) {
+    this.canvas = canvas;
+    this.reducedMotion = reducedMotion;
+    this.onOverlay = onOverlay;
+    this.state = { p: 0, smoothP: 0, yaw: 0, pitch: 0, yawTarget: 0, pitchTarget: 0 };
+    this.time = 0;
+    this.running = false;
+    this.disposed = false;
+    this.quality = PlazaScene.pickQuality();
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // La plaza y el sol están quietos: el mapa de sombras se calcula una sola vez (ahorra un pase de 3 M de vértices por fotograma).
+    renderer.shadowMap.autoUpdate = false;
+    this.renderer = renderer;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#3a5a7a');
+    this.camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.2, 400);
+    this.path = new CameraPath();
+    this.#setupLights();
+  }
+
+  /** Calidad inicial según el equipo; luego se ajusta con el tiempo real de cada fotograma. */
+  static pickQuality() {
+    const small = window.matchMedia('(max-width: 760px)').matches;
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const cores = navigator.hardwareConcurrency || 4;
+    const memory = navigator.deviceMemory || 8;
+    const forced = new URLSearchParams(location.search).get('calidad'); // ?calidad=alta|baja para pruebas
+    if (forced) return PlazaScene.qualityFor(forced !== 'baja');
+    const saved = sessionStorage.getItem('sotaquira:calidad-3d');
+    const low = saved === 'baja' || small || coarse || cores <= 4 || memory <= 4;
+    return PlazaScene.qualityFor(!low);
+  }
+
+  static qualityFor(high) {
+    return {
+      post: high,                                   // oclusión ambiental (GTAO)
+      shadowSize: high ? 4096 : 2048,
+      maxRatio: high ? 2 : 1.5,
+    };
+  }
+
+  #setupLights() {
+    const { scene } = this;
+    // Sol bajo de atardecer, relleno frío del cielo y un contraluz cálido para leer el metal.
+    this.sun = new THREE.DirectionalLight('#ffd2a1', 3.1);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(this.quality.shadowSize, this.quality.shadowSize);
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.03;
+    this.sun.shadow.radius = 3;
+    Object.assign(this.sun.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 1, far: 110 });
+    this.sky = new THREE.HemisphereLight('#a9c4e6', '#7a5040', 1.05);
+    this.fill = new THREE.DirectionalLight('#d6d2e6', 0.95);
+    this.rim = new THREE.DirectionalLight('#ffb27a', 1.1);
+    scene.add(this.sun, this.sun.target, this.sky, this.fill, this.fill.target, this.rim, this.rim.target);
+  }
+
+  async parse(buffer) {
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    loader.register((parser) => new EmbeddedTextures(parser));
+    const gltf = await loader.parseAsync(buffer, '');
+    this.#prepare(gltf);
+    this.#placeSun();
+    this.resize();
+    this.renderer.compile(this.scene, this.camera);
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  #prepare(gltf) {
+    const model = gltf.scene;
+    const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    let skyMesh = null;
+    this.scene.add(model);
+    model.traverse((node) => {
+      if (node.isLight) node.visible = false;
+      if (node.isCamera) this.path.addKeyframe(node);
+      if (!node.isMesh) return;
+      const name = `${node.name} ${node.parent?.name || ''}`.replace(/_/g, ' ').toLowerCase();
+      const isSky = name.includes('cielo');
+      const isFar = name.includes('ladera') || name.includes('valle') || name.includes('montañ');
+      const isDecal = name.includes('sombra de contacto');
+      node.castShadow = !isSky && !isFar && !isDecal && !name.includes('pavimento');
+      node.receiveShadow = !isSky && !isDecal;
+      const material = node.material;
+      if (isSky) {
+        Object.assign(material, { fog: false, toneMapped: false, depthWrite: false });
+        node.renderOrder = -1;
+        skyMesh = node;
+      }
+      if (isDecal) {
+        Object.assign(material, { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+        node.renderOrder = 2;
+      }
+      // Filtrado anisótropo: el adoquín, el ladrillo y la teja siguen nítidos en ángulos rasantes.
+      for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) {
+        if (material?.[key]) material[key].anisotropy = maxAniso;
+      }
+    });
+    // Reflejos cálidos del atardecer en el bronce: el domo del cielo se prefiltra como mapa de entorno.
+    if (skyMesh) {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const envScene = new THREE.Scene();
+      const dome = skyMesh.clone();
+      dome.material = skyMesh.material.clone();
+      dome.applyMatrix4(skyMesh.matrixWorld);
+      envScene.add(dome);
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 32), new THREE.MeshBasicMaterial({ color: '#6b4636' }));
+      ground.rotation.x = -Math.PI / 2;
+      envScene.add(ground);
+      this.scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+      this.scene.environmentIntensity = 0.9;
+      pmrem.dispose();
+    }
+    // Perspectiva aérea: las montañas lejanas se azulan como en las fotos del valle.
+    this.scene.fog = new THREE.Fog('#9fb0c8', 110, 360);
+    this.path.build();
+  }
+
+  #placeSun() {
+    const center = this.path.get('Recorrido · Corceles de cerca')?.target || new THREE.Vector3();
+    // El frustum de sombras cubre el monumento y la iglesia al otro lado de la calle (≈29 m).
+    const middle = center.clone().add(new THREE.Vector3(5, 0, -11));
+    this.sun.position.set(middle.x + 16, middle.y + 13, middle.z + 12);
+    this.sun.target.position.copy(middle);
+    this.rim.position.set(center.x - 6, center.y + 9, center.z - 20);
+    this.rim.target.position.copy(center);
+    this.fill.position.set(center.x - 18, center.y + 6, center.z + 12);
+    this.fill.target.position.copy(center);
+    for (const light of [this.sun, this.rim, this.fill]) light.target.updateMatrixWorld();
+  }
+
+  /*
+   * Oclusión ambiental (GTAO) sin EffectComposer: la escena se dibuja igual que siempre (con su
+   * tono y el cielo intactos) y encima se multiplica la oclusión ya filtrada. Se calcula a la
+   * resolución CSS (en pantallas 2x es un cuarto de los píxeles) para que cueste poco.
+   */
+  #setupAO(width, height) {
+    if (!this.quality.post || this.gtao) return;
+    const gtao = new GTAOPass(this.scene, this.camera, width, height);
+    gtao.output = GTAOPass.OUTPUT.Off;
+    // Radio en metros: oscurece juntas de la chapa, bajo las patas, aleros y peldaños sin ensuciar el cielo.
+    gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 12, distanceFallOff: 1 });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+    gtao.blendMaterial.uniforms.intensity.value = 0.9;
+    gtao.blendMaterial.uniforms.tDiffuse.value = gtao.pdRenderTarget.texture;
+    this.gtao = gtao;
+  }
+
+  #render() {
+    const { renderer, scene, camera, gtao } = this;
+    renderer.render(scene, camera);
+    if (!gtao) return;
+    gtao.render(renderer, null, null);
+    gtao._renderPass(renderer, gtao.blendMaterial, null); // multiplica la oclusión sobre la imagen ya en pantalla
+  }
+
+  /** Baja la calidad si el equipo no sostiene ~45 fps (se recuerda durante la visita). */
+  #watchPerformance(dt) {
+    if (this.perfDone || this.reducedMotion) return;
+    this.perf = this.perf || { frames: 0, total: 0 };
+    if (this.perf.frames++ < 20) return; // los primeros fotogramas incluyen compilación y subida de texturas
+    this.perf.total += dt;
+    if (this.perf.frames < 110) return;
+    const avg = this.perf.total / 90;
+    this.perfDone = true;
+    if (avg > 1 / 45 && this.gtao) {
+      this.gtao.dispose();
+      this.gtao = null;
+      sessionStorage.setItem('sotaquira:calidad-3d', 'baja');
+    } else if (avg > 1 / 30) {
+      this.quality.maxRatio = 1;
+      this.resize();
+    }
+  }
+
+  // ---------- Interacción: arrastrar o flechas para rodear el foco actual ----------
+  orbitBy(dYaw, dPitch) {
+    const s = this.state;
+    s.yawTarget = THREE.MathUtils.clamp(s.yawTarget + dYaw, -2.4, 2.4);
+    s.pitchTarget = THREE.MathUtils.clamp(s.pitchTarget + dPitch, -0.12, 0.5);
+  }
+
+  orbitTo(yaw, pitch) {
+    this.state.yawTarget = THREE.MathUtils.clamp(yaw, -2.4, 2.4);
+    this.state.pitchTarget = THREE.MathUtils.clamp(pitch, -0.12, 0.5);
+  }
+
+  resetView() { this.orbitTo(0, 0); }
+
+  setProgress(p) {
+    this.state.p = p;
+    if (this.reducedMotion) this.renderOnce();
+  }
+
+  // ---------- Bucle ----------
+  resize() {
+    const { canvas, renderer, camera } = this;
+    const width = canvas.clientWidth || window.innerWidth;
+    const height = canvas.clientHeight || window.innerHeight;
+    const ratio = Math.min(window.devicePixelRatio || 1, this.quality.maxRatio);
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    this.path.setViewport(width, height);
+    if (this.quality.post && !this.perfDone) this.#setupAO(width, height);
+    this.gtao?.setSize(width, height);
+    if (this.reducedMotion && this.ready) this.renderOnce();
+  }
+
+  /** Avanza la cámara y dibuja. `dt` en segundos. */
+  frame(dt) {
+    const { state, camera } = this;
+    this.time += dt;
+    const k = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 3.2);
+    const ko = this.reducedMotion ? 1 : 1 - Math.exp(-dt * 6);
+    state.smoothP += (state.p - state.smoothP) * k;
+    state.yaw += (state.yawTarget - state.yaw) * ko;
+    state.pitch += (state.pitchTarget - state.pitch) * ko;
+    // Una deriva lenta mantiene viva la portada sin distraer.
+    const breathe = this.reducedMotion ? 0 : Math.sin(this.time * 0.21) * 0.012 * (1 - state.smoothP * 0.6);
+    this.path.apply(camera, state.smoothP, state.yaw + breathe, state.pitch);
+    // El sol de la tarde se calienta al acercarnos al bronce.
+    this.sun.intensity = 3.1 + state.smoothP * 0.5;
+    this.renderer.toneMappingExposure = 1.0 + state.smoothP * 0.08;
+    this.onOverlay?.(state.smoothP);
+    this.#render();
+    this.#watchPerformance(dt);
+  }
+
+  renderOnce() { if (this.ready && !this.disposed) this.frame(1 / 60); }
+
+  dispose() {
+    this.disposed = true;
+    this.gtao?.dispose();
+    this.scene.traverse((node) => {
+      if (!node.isMesh) return;
+      node.geometry?.dispose();
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      for (const m of materials) {
+        for (const value of Object.values(m)) if (value?.isTexture) value.dispose();
+        m.dispose();
+      }
+    });
+    this.scene.environment?.dispose();
+    this.renderer.dispose();
+  }
+}

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14211F" />
+    <title>Sotaquirá · Entre montañas, historia y tradición</title>
+    <meta name="description" content="Portal turístico de Sotaquirá, Boyacá: recorre la plaza en 3D y encuentra eventos, alojamientos, gastronomía y rutas." />
+    <link rel="icon" href="./img/comun/escudo.webp" type="image/webp" />
+    <!-- El modelo 3D es lo primero que se ve: se pide en cuanto llega el HTML, en paralelo con el JavaScript. -->
+    <link rel="preload" href="./modelo/plaza-sotaquira.glb" as="fetch" type="model/gltf-binary" crossorigin />
+    <link rel="preload" href="./img/comun/escudo.webp" as="image" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Este portal necesita JavaScript para mostrar la plaza en 3D y los recorridos.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
