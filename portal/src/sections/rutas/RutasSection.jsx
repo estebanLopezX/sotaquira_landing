@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import styled from '@emotion/styled';
-import { mq } from '@/styles/theme';
+import { mq, posterType } from '@/styles/theme';
 import NavSpace from '@/components/ui/NavSpace';
 import { ROUTES, MORE_ROUTES, ALL_ROUTES } from './routes';
 import VideoBackground, { VideoToggle, useVideoPause } from './components/VideoBackground';
@@ -25,9 +25,8 @@ const Inner = styled.div`
 `;
 const Title = styled.div`
   grid-area: title; position: relative;
-  h2 { font: 400 clamp(2.5rem, 7vw, 4.6rem)/1 ${({ theme }) => theme.font.serif}; letter-spacing: -.01em; text-shadow: 0 4px 24px rgb(0 0 0 / .45); }
+  h2 { ${({ theme }) => posterType(theme, { onPhoto: true })} font-size: clamp(2.7rem, 7.4vw, 5.6rem); }
   p { margin-top: .6rem; font-size: clamp(1rem, 1.6vw, 1.2rem); color: rgb(246 247 244 / .9); text-shadow: 0 2px 12px rgb(0 0 0 / .5); }
-  .ej { display: inline-block; margin-top: .9rem; font-size: .72rem; color: ${({ theme }) => theme.color.goldLt}; }
 `;
 /* Sendero decorativo (solo escritorio): las huellas que dan nombre a la sección. */
 const Trail = styled.svg`
@@ -45,7 +44,7 @@ const MapArea = styled.div`
 const Rutas = styled.div`
   grid-area: cards; display: grid; gap: .5rem;
   header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-  h2 { font: 400 clamp(1.4rem, 2.6vw, 1.9rem) ${({ theme }) => theme.font.serif}; }
+  h2 { ${({ theme }) => posterType(theme, { onPhoto: true })} font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
   header a { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; font-weight: 600; color: ${({ theme }) => theme.color.warm}; text-decoration: none; white-space: nowrap; }
   header a:hover { color: ${({ theme }) => theme.color.goldLt}; }
   footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
@@ -115,22 +114,22 @@ export default function RutasSection() {
         <Rutas id="rutas-tematicas" aria-labelledby="rutas-titulo">
           <header>
             <h2 id="rutas-titulo">Rutas temáticas</h2>
-            <a href="#todas-las-rutas">Ver todas las rutas <ArrowRight size={16} /></a>
+            {MORE_ROUTES.length > 0 && <a href="#todas-las-rutas">Ver todas las rutas <ArrowRight size={16} /></a>}
           </header>
           <RouteCards routes={ROUTES} active={mapRouteId} onOpen={onOpen} onPreview={setPreview} />
           <footer>
-            <p>Rutas, distancias y ubicaciones del mapa son contenido de ejemplo.</p>
+            <p>Distancias y duraciones por confirmar con la Alcaldía.</p>
             <VideoToggle paused={videoPaused} onToggle={toggleVideo} />
           </footer>
         </Rutas>
       </Inner>
-      <More id="todas-las-rutas" aria-labelledby="todas-titulo">
+      {MORE_ROUTES.length > 0 && <More id="todas-las-rutas" aria-labelledby="todas-titulo">
         <header>
           <h2 id="todas-titulo">Todas las rutas</h2>
-          <p>{MORE_ROUTES.length} rutas más para recorrer Sotaquirá · contenido de ejemplo</p>
+          <p>{MORE_ROUTES.length} rutas más para recorrer Sotaquirá</p>
         </header>
         <RouteCards routes={MORE_ROUTES} active={pinned} onOpen={onOpen} grid />
-      </More>
+      </More>}
       <RouteDialog route={openRoute} onClose={onClose} onShowOnMap={showOnMap} />
     </Section>
   );

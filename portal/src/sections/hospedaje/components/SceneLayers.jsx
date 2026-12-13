@@ -2,8 +2,7 @@ import styled from '@emotion/styled';
 import { asset } from '@/lib/asset';
 
 /**
- * Escena en capas independientes (de atrás hacia adelante): fondo → caballo → sombras.
- * El fondo y el caballo se mueven a distinta velocidad (parallax) y se pueden reemplazar por separado.
+ * Escena en capas (de atrás hacia adelante): fondo → sombras. El fondo tiene un parallax suave.
  * El fondo es la foto del alojamiento activo: todas las fotos quedan apiladas y la activa aparece
  * con un fundido suave (y un leve acercamiento). Con movimiento reducido el cambio es inmediato.
  */
@@ -15,14 +14,6 @@ const BgImg = styled.img`
   &[data-reduced='true'] { transition: none; transform: none; }
   /* Retrato (móvil / tablet vertical): la escena completa arriba; el degradado la funde con el contenido. */
   @media (max-aspect-ratio: 1/1) { height: clamp(300px, 56svh, 760px); object-position: 70% 0%; }
-`;
-const Horse = styled.img`
-  position: absolute; right: -14vw; bottom: -5svh; height: 88svh; width: auto; max-width: none; pointer-events: none; will-change: transform;
-  filter: drop-shadow(0 24px 40px rgb(0 0 0 / .45));
-  @media (max-aspect-ratio: 1/1) {
-    right: -6vw; bottom: auto; top: calc(${({ theme }) => theme.navH} + 1svh); height: 30svh;
-    -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%); mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
-  }
 `;
 const Shade = styled.div`position: absolute; inset: 0; pointer-events: none; background:
   linear-gradient(180deg, rgb(8 16 14 / .6) 0%, transparent 20%),
@@ -38,7 +29,6 @@ export default function SceneLayers({ lodgings, active, reduced }) {
             loading={i === active ? 'eager' : 'lazy'} fetchPriority={i === active ? 'high' : 'low'} style={{ objectPosition: l.backdropPosition }} />
         ))}
       </div>
-      <Horse data-parallax="horse" src={asset('img/hospedaje/caballo-mochila.webp')} loading="lazy" alt="" width="880" height="1199" decoding="async" />
       <Shade />
     </Scene>
   );

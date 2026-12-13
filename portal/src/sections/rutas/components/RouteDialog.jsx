@@ -18,7 +18,6 @@ const Media = styled.div`
   position: relative; aspect-ratio: 16 / 7; background: ${({ theme }) => theme.color.paramo};
   img { width: 100%; height: 100%; object-fit: cover; }
   &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, ${({ theme }) => theme.color.deep}); }
-  .ej { position: absolute; z-index: 1; top: .7rem; left: .7rem; padding: .15rem .55rem; border-radius: 999px; font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: rgb(20 33 31 / .85); color: ${({ theme }) => theme.color.goldLt}; border: 1px dashed currentColor; }
 `;
 const CloseBtn = styled.button`
   position: absolute; z-index: 1; top: .6rem; right: .6rem; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
@@ -62,7 +61,6 @@ export default function RouteDialog({ route: r, onClose, onShowOnMap }) {
       onClick={(e) => e.target === e.currentTarget && close()}>
       <Media>
         <img src={r.img.lg} srcSet={`${r.img.sm} 480w, ${r.img.lg} 960w`} sizes="(min-width: 700px) 680px, 100vw" alt={`Foto ilustrativa: ${r.img.alt}`} />
-        {r.example && <span className="ej">Contenido de ejemplo</span>}
         <CloseBtn type="button" onClick={close} aria-label="Cerrar detalles de la ruta"><Close size={20} /></CloseBtn>
       </Media>
       <Body>
@@ -72,9 +70,9 @@ export default function RouteDialog({ route: r, onClose, onShowOnMap }) {
         </div>
         <p className="intro" id="ruta-intro">{r.intro}</p>
         <dl className="stats">
-          <div><dt><Route size={14} />Distancia</dt><dd>{String(r.km).replace('.', ',')} km</dd></div>
-          <div><dt><Clock size={14} />Duración</dt><dd>{r.hours} horas</dd></div>
-          <div><dt><Gauge size={14} />Dificultad</dt><dd>{r.level}</dd></div>
+          <div><dt><Route size={14} />Distancia</dt><dd>{r.km != null ? `${String(r.km).replace('.', ',')} km` : 'Por confirmar'}</dd></div>
+          <div><dt><Clock size={14} />Duración</dt><dd>{r.hours != null ? `${r.hours} horas` : 'Por confirmar'}</dd></div>
+          <div><dt><Gauge size={14} />Dificultad</dt><dd>{r.level || 'Por confirmar'}</dd></div>
           <div><dt><Pin size={14} />Paradas</dt><dd>{r.stops.length} lugares</dd></div>
         </dl>
         <section aria-labelledby="ruta-paradas">
@@ -88,7 +86,6 @@ export default function RouteDialog({ route: r, onClose, onShowOnMap }) {
           <p><Clock size={18} /><span><strong>Mejor momento:</strong> {r.best}</span></p>
           <p style={{ gridColumn: '1 / -1' }}><Backpack size={18} /><span><strong>Qué llevar:</strong> {r.bring.join(', ')}.</span></p>
         </div>
-        {r.example && <p className="note">Ruta ficticia creada como contenido de ejemplo: distancias, tiempos y paradas no son reales y la foto es ilustrativa. Los datos oficiales los publicará la Alcaldía de Sotaquirá.</p>}
         <div className="actions">
           <GoldButton type="button" onClick={() => { close(); onShowOnMap(r.id); }}>Ver en el mapa</GoldButton>
           <button type="button" className="ghost" onClick={close}>Cerrar</button>

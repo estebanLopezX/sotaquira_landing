@@ -8,6 +8,7 @@ import '@fontsource/figtree/latin-700.css';
 import '@fontsource/young-serif/latin-400.css';
 import '@fontsource/caveat/latin-600.css';
 import '@fontsource/playfair-display/latin-700-italic.css';
+import '@/styles/fonts/archivo.css';
 import { theme } from '@/styles/theme';
 import GlobalStyles from '@/styles/GlobalStyles';
 import App from './App.jsx';

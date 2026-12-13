@@ -6,7 +6,7 @@ import { asset } from '@/lib/asset';
 import { fetchWithProgress } from '@/lib/fetchWithProgress';
 import { scrollToTarget } from '@/lib/scroller';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { mq } from '@/styles/theme';
+import { mq, posterType } from '@/styles/theme';
 import PlazaLoader from './PlazaLoader';
 import { CHAPTERS, RAIL } from './content';
 
@@ -36,18 +36,18 @@ const Velo = styled.div`
 `;
 /* Portada como la referencia: lugar, título grande, lema en cursiva y botón teja, en el tercio izquierdo. */
 const Portada = styled.div`
-  position: absolute; left: clamp(20px, 6.6vw, 112px); top: 17svh; width: min(40vw, 600px); color: ${({ theme }) => theme.color.marfil};
+  position: absolute; left: clamp(20px, 6.6vw, 112px); top: 17svh; width: min(48vw, 740px); color: ${({ theme }) => theme.color.marfil};
   opacity: calc(1 - var(--hero)); transform: translate3d(calc(var(--hero) * -60px), calc(var(--hero) * -40px), 0);
   filter: blur(calc(var(--hero) * 6px));
   &[data-off='true'] { pointer-events: none; }
   .mask { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
   .mask > span { display: block; }
-  .lugar { font: clamp(18px, 1.95vw, 32px)/1.1 ${({ theme }) => theme.font.serif}; color: ${({ theme }) => theme.color.marfilDk}; margin-left: .12em; }
-  h1 { font: 400 clamp(56px, 6.2vw, 108px)/1 ${({ theme }) => theme.font.serif}; letter-spacing: -.012em; color: #FBF3DF; text-shadow: 0 3px 24px rgb(0 0 0 / .28); }
+  .lugar { font: 600 clamp(22px, 2.4vw, 40px)/1.05 ${({ theme }) => theme.font.script}; color: ${({ theme }) => theme.color.goldLt}; margin-left: .08em; text-shadow: 0 2px 10px rgb(0 0 0 / .4); }
+  h1 { ${({ theme }) => posterType(theme, { onPhoto: true })} font-size: clamp(58px, 6.6vw, 120px); padding-top: .06em; }
   .lema { margin: .35em 0 1.25em .1em; font: italic clamp(17px, 1.62vw, 28px)/1.2 ${({ theme }) => theme.font.serif}; color: ${({ theme }) => theme.color.marfilDk}; font-synthesis: style; }
   @media (max-width: 760px) {
     left: 20px; right: 20px; top: auto; bottom: calc(10svh + env(safe-area-inset-bottom)); width: auto;
-    h1 { font-size: clamp(52px, 15vw, 78px); } .lugar, .lema { font-size: 18px; }
+    h1 { font-size: clamp(46px, 13.6vw, 72px); } .lugar, .lema { font-size: 18px; }
   }
 `;
 const Boton = styled.button`
@@ -59,16 +59,14 @@ const Boton = styled.button`
   &:focus-visible { outline: 3px solid ${({ theme }) => theme.color.gold}; outline-offset: 3px; }
 `;
 const Chapter = styled.article`
-  position: absolute; bottom: 14svh; width: min(420px, 38vw); padding: 26px 28px 22px; color: ${({ theme }) => theme.color.marfil};
+  position: absolute; bottom: 14svh; width: min(420px, 38vw); padding: 26px 28px 22px; color: ${({ theme }) => theme.color.cocoa};
   ${({ side }) => (side === 'right' ? 'right: clamp(20px, 6vw, 100px);' : 'left: clamp(20px, 6.6vw, 112px);')}
-  background: linear-gradient(160deg, rgb(24 46 35 / .86), rgb(18 33 26 / .78)); border: 1px solid rgb(194 162 104 / .45); border-radius: 18px;
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  /* Ficha de papel crema (misma familia que las postales de Dónde dormir y las transiciones). */
+  background: rgb(251 246 234 / .96); border: 1px solid rgb(74 52 38 / .14); border-radius: 22px; box-shadow: 0 24px 50px rgb(0 0 0 / .35);
   opacity: var(--v, 0); transform: translate3d(0, calc((1 - var(--v, 0)) * 40px), 0); visibility: var(--vis, hidden);
-  .numero { font: 600 12px/1 ${({ theme }) => theme.font.sans}; letter-spacing: .18em; text-transform: uppercase; color: #C2A268; }
-  h2 { margin: .45em 0 .4em; font: 400 clamp(26px, 2.6vw, 40px)/1.08 ${({ theme }) => theme.font.serif}; }
-  p { margin-bottom: .7em; color: #E9E1CF; }
-  .ejemplo { font-size: 12.5px; color: #D8C497; margin: 0; }
-  .ejemplo::before { content: '◆ '; color: #C2A268; }
+  .numero { font: 600 12px/1 ${({ theme }) => theme.font.sans}; letter-spacing: .18em; text-transform: uppercase; color: ${({ theme }) => theme.color.terracotta}; }
+  h2 { margin: .45em 0 .4em; ${({ theme }) => posterType(theme)} font-size: clamp(26px, 2.7vw, 42px); line-height: .95; color: ${({ theme }) => theme.color.cocoaDk}; }
+  p { margin-bottom: .7em; color: ${({ theme }) => theme.color.inkSoft}; }
   @media (max-width: 760px) { left: 14px; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); width: auto; padding: 18px 18px 14px; h2 { font-size: 25px; } p { font-size: 15px; } }
 `;
 const Rail = styled.div`
@@ -265,7 +263,6 @@ export default function PlazaSection() {
             <p className="numero">{c.kicker}</p>
             <h2>{c.title}</h2>
             <p>{c.text}</p>
-            <p className="ejemplo">Contenido de ejemplo · texto provisional para validar con la Alcaldía.</p>
           </Chapter>
         ))}
 

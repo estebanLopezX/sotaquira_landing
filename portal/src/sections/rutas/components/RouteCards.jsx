@@ -19,7 +19,6 @@ const Card = styled.li`
   .media { position: relative; aspect-ratio: 16 / 10; ${mq.desktop} { aspect-ratio: 16 / 8.5; } background: ${({ theme }) => theme.color.paramo}; }
   img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s ${({ theme }) => theme.ease}; }
   &:hover img { transform: scale(1.04); }
-  .ej { position: absolute; top: .55rem; left: .55rem; padding: .12rem .5rem; border-radius: 999px; font-size: .62rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: rgb(20 33 31 / .85); color: ${({ theme }) => theme.color.goldLt}; border: 1px dashed currentColor; }
   .body { display: grid; gap: .5rem; padding: .85rem 1rem .9rem; }
   h3 { font: 400 1.12rem/1.2 ${({ theme }) => theme.font.serif}; }
   /* Botón estirado: toda la tarjeta es clicable, pero en el árbol de accesibilidad es un solo botón con nombre claro. */
@@ -44,14 +43,17 @@ export default function RouteCards({ routes, active, onOpen, onPreview = () => {
           <div className="media">
             <img src={r.img.sm} srcSet={`${r.img.sm} 480w, ${r.img.lg} 960w`} sizes="(min-width: 1024px) 24vw, 290px"
               alt="" width="480" height="300" loading="lazy" decoding="async" />
-            {r.example && <span className="ej">Ejemplo</span>}
           </div>
           <div className="body">
             <h3><button type="button" aria-haspopup="dialog" onClick={(e) => onOpen(r.id, e.currentTarget)}>{r.name}</button></h3>
             <dl>
-              <div><dt><Route size={14} /><span className="sr-only">Distancia</span></dt><dd>{String(r.km).replace('.', ',')} km</dd></div>
-              <div><dt><Clock size={14} /><span className="sr-only">Duración</span></dt><dd>{r.hours} h</dd></div>
-              <div><dt><Gauge size={14} /><span className="sr-only">Dificultad</span></dt><dd>{r.level}</dd></div>
+              {r.km != null
+                ? <>
+                  <div><dt><Route size={14} /><span className="sr-only">Distancia</span></dt><dd>{String(r.km).replace('.', ',')} km</dd></div>
+                  <div><dt><Clock size={14} /><span className="sr-only">Duración</span></dt><dd>{r.hours} h</dd></div>
+                  <div><dt><Gauge size={14} /><span className="sr-only">Dificultad</span></dt><dd>{r.level}</dd></div>
+                </>
+                : <div><dt><Route size={14} /><span className="sr-only">Distancia y duración</span></dt><dd>{r.stops.length} paradas · distancia por confirmar</dd></div>}
               <div><dt><Pin size={14} /><span className="sr-only">Paradas</span></dt><dd>{r.stops.length} lugares</dd></div>
             </dl>
             <p>{r.summary}</p>

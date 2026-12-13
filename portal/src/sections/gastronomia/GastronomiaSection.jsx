@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { keyframes } from '@emotion/react';
-import { mq } from '@/styles/theme';
+import { mq, posterType } from '@/styles/theme';
 import NavSpace from '@/components/ui/NavSpace';
-import { RESTAURANTS } from './data';
+import { RESTAURANTS, PRICE_LABEL } from './data';
 import { useScrollSteps } from './useScrollSteps';
 import { GoldButton } from '@/components/ui/GoldButton';
 import RestaurantDialog from './components/RestaurantDialog';
 import { ArrowRight, ChevronLeft, ChevronRight, Clock, Pin, Pot, Storefront } from '@/components/ui/Icons';
-import caballo from './assets/caballo-v2.webp';
 
 /*
  * Portada y recorrido en una sola sección.
@@ -17,7 +16,6 @@ import caballo from './assets/caballo-v2.webp';
  */
 const N = RESTAURANTS.length;
 const pad = (n) => String(n).padStart(2, '0');
-const PRICE = ['', 'Económico', 'Moderado', 'Especial'];
 
 const Wrapper = styled.div`
   position: relative; height: calc(100svh + ${N - 1} * 70svh);
@@ -37,8 +35,9 @@ const Backs = styled.div`
     opacity: 0; transition: opacity .55s ease;
   }
   img[data-on='true'] { opacity: 1; }
-  /* Móvil: la foto ocupa la parte alta para que el plato quede a la vista entre el caballo y la ficha. */
-  ${mq.tablet} { img { height: 100%; } }
+  /* Móvil: la foto ocupa la parte alta, entre el consejo y la ficha. */
+  /* Pantallas grandes: la foto del lugar queda de ambiente (desenfocada); la foto nítida va en la postal. */
+  ${mq.tablet} { img { height: 100%; inset: -2%; width: 104%; height: 104%; filter: blur(5px) brightness(.82) saturate(1.05); } }
   ${mq.desktop} { img { object-position: 56% 60%; } }
 `;
 const Shade = styled.div`
@@ -68,8 +67,7 @@ const Info = styled.div`
   .anim { display: grid; gap: .55rem; animation: ${fade} .45s ease both; }
   .tags { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
   .cat { color: ${({ theme }) => theme.color.goldLt}; }
-  .ej { padding: .12rem .55rem; border-radius: 999px; border: 1px dashed rgb(246 247 244 / .75); letter-spacing: .08em; }
-  h3 { font: 400 clamp(2rem, 4.6vw, 3.9rem)/1.02 ${({ theme }) => theme.font.serif}; letter-spacing: -.01em; text-wrap: balance;
+  h3 { ${({ theme }) => posterType(theme, { onPhoto: true })} font-size: clamp(2.1rem, 4.8vw, 4.3rem); text-wrap: balance; padding-top: .05em;
        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .dish { display: flex; align-items: center; gap: .5rem; font: 600 clamp(1.25rem, 2vw, 1.65rem)/1.1 ${({ theme }) => theme.font.script}; color: ${({ theme }) => theme.color.goldLt}; }
   .desc { color: rgb(246 247 244 / .88); font-size: .95rem; max-width: 31rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -91,25 +89,32 @@ const BigNum = styled.span`
   ${mq.desktop} { right: auto; left: 34vw; top: 4vh; }
 `;
 
-/* ---------- Caballo (una sola instancia) ---------- */
-const pop = keyframes`from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; }`;
-const Guide = styled.figure`
-  position: absolute; z-index: 1; margin: 0; pointer-events: none;
-  right: calc(var(--px) * .4); top: 2.6rem; width: clamp(108px, 30vw, 150px);
-  img { width: 100%; height: auto; filter: drop-shadow(0 14px 24px rgb(0 0 0 / .55)); }
-  ${mq.tablet} { top: 2rem; width: 190px; }
-  ${mq.desktop} {
-    top: auto; bottom: 0; right: var(--px); width: clamp(220px, 19vw, 300px);
-    img { -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); }
-  }
+/* ---------- Columna derecha: postal con la foto real + consejo ---------- */
+/* Móvil: solo el consejo, arriba a la derecha (la foto ya se ve de fondo). Tableta y escritorio: postal nítida
+   con el consejo como nota adhesiva debajo. Todo es decorativo salvo el texto del consejo. */
+const Aside = styled.div`
+  position: absolute; z-index: 1; top: 4rem; right: var(--px); width: min(64vw, 250px); pointer-events: none;
+  ${mq.tablet} { top: 3.6rem; width: clamp(240px, 32vw, 320px); }
+  ${mq.desktop} { top: max(3.5rem, 10svh); right: calc(var(--px) + 2vw); width: clamp(280px, 27vw, 420px); }
+  @media (min-width: 1024px) and (max-height: 760px) { width: clamp(230px, 21vw, 320px); }
 `;
-const Bubble = styled.figcaption`
-  position: absolute; right: calc(100% - .4rem); top: 6%; width: min(48vw, 190px);
-  padding: .55rem .75rem; border-radius: 16px 16px 4px 16px; background: #FFFDF8; color: ${({ theme }) => theme.color.ink};
-  font: 600 .98rem/1.12 ${({ theme }) => theme.font.script}; box-shadow: 0 12px 28px rgb(0 0 0 / .35);
-  animation: ${pop} .4s ease both;
-  small { display: block; margin-bottom: .15rem; font: 700 .58rem ${({ theme }) => theme.font.sans}; letter-spacing: .14em; text-transform: uppercase; color: ${({ theme }) => theme.color.terracotta}; }
-  ${mq.desktop} { top: -16%; width: clamp(210px, 17vw, 260px); padding: .8rem 1rem; font-size: 1.15rem; }
+const postalIn = keyframes`from { opacity: 0; transform: translateY(14px) rotate(-1deg) scale(.97); } to { opacity: 1; transform: rotate(-2.5deg); }`;
+const Postal = styled.figure`
+  display: none; margin: 0; padding: 10px 10px 2.5rem; border-radius: 14px; background: ${({ theme }) => theme.color.paperLt};
+  box-shadow: 0 30px 60px -12px rgb(0 0 0 / .65); transform: rotate(-2.5deg); animation: ${postalIn} .55s ${({ theme }) => theme.ease} both;
+  position: relative;
+  img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+  figcaption { position: absolute; left: 14px; right: 14px; bottom: .55rem; font: 600 1.1rem/1.3 ${({ theme }) => theme.font.script}; color: ${({ theme }) => theme.color.cocoa};
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  ${mq.tablet} { display: block; }
+`;
+const pop = keyframes`from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; }`;
+const Tip = styled.p`
+  position: relative; padding: .7rem .9rem .75rem; border-radius: 14px; background: #FFFDF8; color: ${({ theme }) => theme.color.ink};
+  border-left: 4px solid ${({ theme }) => theme.color.mustard}; box-shadow: 0 14px 30px rgb(0 0 0 / .4);
+  font: 600 1rem/1.2 ${({ theme }) => theme.font.script}; animation: ${pop} .4s ease both;
+  small { display: block; margin-bottom: .2rem; font: 700 .6rem ${({ theme }) => theme.font.sans}; letter-spacing: .14em; text-transform: uppercase; color: ${({ theme }) => theme.color.terracotta}; }
+  ${mq.tablet} { margin: -1.4rem 0 0 -1.6rem; width: 88%; transform: rotate(1deg); font-size: 1.15rem; }
 `;
 
 /* ---------- Controles inferiores ---------- */
@@ -150,8 +155,7 @@ const Mini = styled.button`
   .ph img { width: 100%; height: 100%; object-fit: cover; }
   .tx { display: grid; gap: .1rem; min-width: 0; }
   .n { display: flex; align-items: center; gap: .4rem; font: 400 .74rem ${({ theme }) => theme.font.serif}; color: ${({ theme }) => theme.color.terracotta}; }
-  .ej { font: 700 .55rem ${({ theme }) => theme.font.sans}; letter-spacing: .08em; text-transform: uppercase; padding: .05rem .35rem; border-radius: 999px; border: 1px dashed currentColor; }
-  strong { font-size: .86rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  strong { font-family: ${({ theme }) => theme.font.poster}; font-weight: 800; font-stretch: 92%; text-transform: uppercase; font-size: .8rem; line-height: 1.18; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   ${mq.desktop} { grid-template-columns: 64px minmax(0, 1fr); strong { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .d { display: none; } }
   .d { font-size: .74rem; color: ${({ theme }) => theme.color.inkSoft}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   &:hover { background: #FFFDF8; }
@@ -204,24 +208,27 @@ export default function GastronomiaSection() {
           <BigNum aria-hidden="true" key={`n${active}`}>{pad(active + 1)}</BigNum>
           <Editorial>
             <h2>Sabores que cuentan nuestra historia</h2>
-            <p>Ruta del sabor · Contenido de ejemplo</p>
+            <p>Ruta del sabor · Restaurantes de la guía SITUR Sotaquirá</p>
           </Editorial>
 
-          <Guide aria-label="Consejo del caballo">
-            <Bubble key={`b${active}`}><small>Consejo de la casa</small>{r.tip}</Bubble>
-            <img src={caballo} alt="Caballo, mascota institucional de Sotaquirá, con pañuelo verde" width="700" height="930" />
-          </Guide>
+          <Aside>
+            <Postal key={`p${active}`} aria-hidden="true">
+              <img src={r.photo} alt="" decoding="async" />
+              <figcaption>{r.dish}</figcaption>
+            </Postal>
+            <Tip key={`t${active}`}><small>Consejo de la casa</small>{r.tip}</Tip>
+          </Aside>
 
           <Info>
             <div className="anim" key={r.id}>
-              <p className="tags"><span className="cat">{r.category}</span>{r.example && <span className="ej">Ejemplo</span>}</p>
-              <h3 id="parada-actual">{r.name}</h3>
+              <p className="tags"><span className="cat">{r.kind} · {r.category}</span></p>
+              <h3 id="parada-actual"><span className="sr-only">{r.kind} </span>{r.short}</h3>
               <p className="dish"><Pot size={20} />{r.dish}</p>
               <p className="desc">{r.description}</p>
               <p className="meta">
                 <span><Pin size={16} />{r.sector}</span>
-                <span><Clock size={16} />{r.hours}</span>
-                <span><b aria-hidden="true">{'$'.repeat(r.price)}</b><span className="sr-only">Precio: </span>{PRICE[r.price]}</span>
+                <span><Clock size={16} />{r.hours || 'Horario por confirmar'}</span>
+                <span>{r.price ? <b aria-hidden="true">{'$'.repeat(r.price)}</b> : null}<span className="sr-only">Precio: </span>{PRICE_LABEL[r.price || 0]}</span>
               </p>
             </div>
             <div className="actions">
@@ -244,12 +251,12 @@ export default function GastronomiaSection() {
                 <Mini
                   ref={(el) => { btns.current[i] = el; }} type="button"
                   aria-current={i === active} onClick={() => goTo(i)} onKeyDown={(e) => onKey(e, i)}
-                  aria-label={`Parada ${i + 1} de ${N}: ${x.name}, ${x.dish}${x.example ? ' (ejemplo)' : ''}`}
+                  aria-label={`Parada ${i + 1} de ${N}: ${x.name}, ${x.dish}`}
                 >
                   <span className="ph"><img src={x.photo} alt="" decoding="async" /></span>
                   <span className="tx">
-                    <span className="n">{pad(i + 1)}{x.example && <span className="ej">Ejemplo</span>}</span>
-                    <strong>{x.name}</strong>
+                    <span className="n">{pad(i + 1)}</span>
+                    <strong>{x.short}</strong>
                     <span className="d">{x.dish}</span>
                   </span>
                 </Mini>
