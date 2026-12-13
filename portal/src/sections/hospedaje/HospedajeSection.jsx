@@ -56,10 +56,9 @@ export default function StayHero() {
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
       gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-        // Parallax en capas: el fondo y el caballo se desplazan en sentidos opuestos (profundidad).
+        // Parallax suave del fondo con el scroll.
         const trig = { trigger: sectionRef.current, start: 'top top', end: 'bottom bottom', scrub: 0.6 };
         gsap.fromTo('[data-parallax="bg"]', { yPercent: -2.5, scale: 1.06 }, { yPercent: 2.5, scale: 1.1, ease: 'none', scrollTrigger: trig });
-        gsap.fromTo('[data-parallax="horse"]', { yPercent: 2.5 }, { yPercent: -2.5, ease: 'none', scrollTrigger: trig });
         gsap.timeline({ defaults: { ease: 'power3.out' }, scrollTrigger: { trigger: sectionRef.current, start: 'top 35%', once: true } })
           .from('[data-mask]', { yPercent: 115, duration: 1, stagger: 0.12 }, 0.2)
           .from('[data-fade]', { y: 18, autoAlpha: 0, duration: 0.8 }, 0.7)
@@ -69,8 +68,7 @@ export default function StayHero() {
       gsap.matchMedia().add('(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)', () => {
         const stage = sectionRef.current;
         const bgX = gsap.quickTo(stage.querySelector('[data-parallax="bg"]'), 'x', { duration: 1, ease: 'power3' });
-        const horseX = gsap.quickTo(stage.querySelector('[data-parallax="horse"]'), 'x', { duration: 1, ease: 'power3' });
-        const move = (e) => { const nx = e.clientX / window.innerWidth - 0.5; bgX(nx * -14); horseX(nx * -34); };
+        const move = (e) => { const nx = e.clientX / window.innerWidth - 0.5; bgX(nx * -14); };
         stage.addEventListener('pointermove', move, { passive: true });
         return () => stage.removeEventListener('pointermove', move);
       });

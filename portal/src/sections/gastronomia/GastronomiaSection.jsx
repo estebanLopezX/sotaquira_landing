@@ -8,7 +8,6 @@ import { useScrollSteps } from './useScrollSteps';
 import { GoldButton } from '@/components/ui/GoldButton';
 import RestaurantDialog from './components/RestaurantDialog';
 import { ArrowRight, ChevronLeft, ChevronRight, Clock, Pin, Pot, Storefront } from '@/components/ui/Icons';
-import caballo from './assets/caballo-v2.webp';
 
 /*
  * Portada y recorrido en una sola sección.
@@ -36,7 +35,7 @@ const Backs = styled.div`
     opacity: 0; transition: opacity .55s ease;
   }
   img[data-on='true'] { opacity: 1; }
-  /* Móvil: la foto ocupa la parte alta para que el plato quede a la vista entre el caballo y la ficha. */
+  /* Móvil: la foto ocupa la parte alta, entre el consejo y la ficha. */
   /* Pantallas grandes: la foto del lugar queda de ambiente (desenfocada); la foto nítida va en la postal. */
   ${mq.tablet} { img { height: 100%; inset: -2%; width: 104%; height: 104%; filter: blur(5px) brightness(.82) saturate(1.05); } }
   ${mq.desktop} { img { object-position: 56% 60%; } }
@@ -90,39 +89,32 @@ const BigNum = styled.span`
   ${mq.desktop} { right: auto; left: 34vw; top: 4vh; }
 `;
 
-/* ---------- Postal: la foto real, nítida y enmarcada en papel crema (solo tableta y escritorio) ---------- */
-const postalIn = keyframes`from { opacity: 0; transform: translateY(14px) rotate(-1deg) scale(.97); } to { opacity: 1; transform: rotate(-3deg); }`;
+/* ---------- Columna derecha: postal con la foto real + consejo ---------- */
+/* Móvil: solo el consejo, arriba a la derecha (la foto ya se ve de fondo). Tableta y escritorio: postal nítida
+   con el consejo como nota adhesiva debajo. Todo es decorativo salvo el texto del consejo. */
+const Aside = styled.div`
+  position: absolute; z-index: 1; top: 4rem; right: var(--px); width: min(64vw, 250px); pointer-events: none;
+  ${mq.tablet} { top: 3.6rem; width: clamp(240px, 32vw, 320px); }
+  ${mq.desktop} { top: max(3.5rem, 10svh); right: calc(var(--px) + 2vw); width: clamp(280px, 27vw, 420px); }
+  @media (min-width: 1024px) and (max-height: 760px) { width: clamp(230px, 21vw, 320px); }
+`;
+const postalIn = keyframes`from { opacity: 0; transform: translateY(14px) rotate(-1deg) scale(.97); } to { opacity: 1; transform: rotate(-2.5deg); }`;
 const Postal = styled.figure`
-  display: none; position: absolute; z-index: 0; margin: 0; pointer-events: none;
-  padding: 10px 10px 2.5rem; border-radius: 14px; background: ${({ theme }) => theme.color.paperLt};
-  box-shadow: 0 30px 60px -12px rgb(0 0 0 / .65); transform: rotate(-3deg); animation: ${postalIn} .55s ${({ theme }) => theme.ease} both;
+  display: none; margin: 0; padding: 10px 10px 2.5rem; border-radius: 14px; background: ${({ theme }) => theme.color.paperLt};
+  box-shadow: 0 30px 60px -12px rgb(0 0 0 / .65); transform: rotate(-2.5deg); animation: ${postalIn} .55s ${({ theme }) => theme.ease} both;
+  position: relative;
   img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
-  figcaption { position: absolute; left: 14px; right: 14px; bottom: .55rem; line-height: 1.3; font: 600 1.05rem/1.1 ${({ theme }) => theme.font.script}; color: ${({ theme }) => theme.color.cocoa};
+  figcaption { position: absolute; left: 14px; right: 14px; bottom: .55rem; font: 600 1.1rem/1.3 ${({ theme }) => theme.font.script}; color: ${({ theme }) => theme.color.cocoa};
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  ${mq.tablet} { display: block; top: 3.6rem; right: calc(var(--px) + 1vw); width: clamp(220px, 30vw, 300px); }
-  ${mq.desktop} { top: max(3.5rem, 9svh); right: calc(var(--px) + 3vw); width: clamp(240px, 22vw, 340px); }
-  @media (min-width: 1024px) and (max-height: 760px) { width: clamp(200px, 17vw, 260px); }
+  ${mq.tablet} { display: block; }
 `;
-
-/* ---------- Caballo (una sola instancia) ---------- */
-const pop = keyframes`from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; }`;
-const Guide = styled.figure`
-  position: absolute; z-index: 1; margin: 0; pointer-events: none;
-  right: calc(var(--px) * .4); top: 2.6rem; width: clamp(108px, 30vw, 150px);
-  img { width: 100%; height: auto; filter: drop-shadow(0 14px 24px rgb(0 0 0 / .55)); }
-  ${mq.tablet} { top: 2rem; width: 190px; }
-  ${mq.desktop} {
-    top: auto; bottom: 0; right: var(--px); width: clamp(220px, 19vw, 300px);
-    img { -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent); mask-image: linear-gradient(180deg, #000 78%, transparent); }
-  }
-`;
-const Bubble = styled.figcaption`
-  position: absolute; right: calc(100% - .4rem); top: 6%; width: min(48vw, 190px);
-  padding: .55rem .75rem; border-radius: 16px 16px 4px 16px; background: #FFFDF8; color: ${({ theme }) => theme.color.ink};
-  font: 600 .98rem/1.12 ${({ theme }) => theme.font.script}; box-shadow: 0 12px 28px rgb(0 0 0 / .35);
-  animation: ${pop} .4s ease both;
-  small { display: block; margin-bottom: .15rem; font: 700 .58rem ${({ theme }) => theme.font.sans}; letter-spacing: .14em; text-transform: uppercase; color: ${({ theme }) => theme.color.terracotta}; }
-  ${mq.desktop} { top: -2%; right: calc(100% - 1rem); width: clamp(210px, 17vw, 260px); padding: .8rem 1rem; font-size: 1.15rem; }
+const pop = keyframes`from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; }`;
+const Tip = styled.p`
+  position: relative; padding: .7rem .9rem .75rem; border-radius: 14px; background: #FFFDF8; color: ${({ theme }) => theme.color.ink};
+  border-left: 4px solid ${({ theme }) => theme.color.mustard}; box-shadow: 0 14px 30px rgb(0 0 0 / .4);
+  font: 600 1rem/1.2 ${({ theme }) => theme.font.script}; animation: ${pop} .4s ease both;
+  small { display: block; margin-bottom: .2rem; font: 700 .6rem ${({ theme }) => theme.font.sans}; letter-spacing: .14em; text-transform: uppercase; color: ${({ theme }) => theme.color.terracotta}; }
+  ${mq.tablet} { margin: -1.4rem 0 0 -1.6rem; width: 88%; transform: rotate(1deg); font-size: 1.15rem; }
 `;
 
 /* ---------- Controles inferiores ---------- */
@@ -219,15 +211,13 @@ export default function GastronomiaSection() {
             <p>Ruta del sabor · Restaurantes de la guía SITUR Sotaquirá</p>
           </Editorial>
 
-          <Postal key={`p${active}`} aria-hidden="true">
-            <img src={r.photo} alt="" decoding="async" />
-            <figcaption>{r.dish}</figcaption>
-          </Postal>
-
-          <Guide aria-label="Consejo del caballo">
-            <Bubble key={`b${active}`}><small>Consejo de la casa</small>{r.tip}</Bubble>
-            <img src={caballo} alt="Caballo, mascota institucional de Sotaquirá, con pañuelo verde" width="700" height="930" />
-          </Guide>
+          <Aside>
+            <Postal key={`p${active}`} aria-hidden="true">
+              <img src={r.photo} alt="" decoding="async" />
+              <figcaption>{r.dish}</figcaption>
+            </Postal>
+            <Tip key={`t${active}`}><small>Consejo de la casa</small>{r.tip}</Tip>
+          </Aside>
 
           <Info>
             <div className="anim" key={r.id}>
