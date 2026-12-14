@@ -2,6 +2,7 @@ import { asset } from '@/lib/asset';
 import { EVENTOS_RESERVE } from '@/sections/eventos/layout';
 import { HOSPEDAJE_RESERVE, LODGINGS } from '@/sections/hospedaje/data';
 import fotoColonial from '@/sections/gastronomia/assets/foto-colonial.webp';
+import { GASTRO_RESERVE } from '@/sections/gastronomia/data';
 
 /**
  * Registro único de las secciones de la página, en orden.
@@ -28,7 +29,7 @@ export const SECTIONS = [
     load: () => import('@/sections/hospedaje/HospedajeSection'),
   },
   {
-    id: 'gastronomia', label: 'Gastronomía', number: '04', reserve: '380svh',
+    id: 'gastronomia', label: 'Gastronomía', number: '04', reserve: GASTRO_RESERVE,
     title: 'Sabores que cuentan nuestra historia', preview: fotoColonial,
     load: () => import('@/sections/gastronomia/GastronomiaSection'),
   },

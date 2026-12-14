@@ -7,9 +7,9 @@ import { mq } from '@/styles/theme';
 
 const Wrap = styled.div`
   grid-area: ribbon; position: relative; min-width: 0; display: grid; justify-items: center; gap: clamp(.3rem, 1.2svh, .7rem);
-  --cw: min(66vw, 270px); --ch: calc(var(--cw) * .7);
-  ${mq.tablet} { --ch: clamp(104px, 16.5svh, 176px); --cw: calc(var(--ch) * 1.9); }
-  padding: .5rem 0 clamp(.6rem, 2.2svh, 1.4rem);
+  --cw: min(58vw, 250px); --ch: calc(var(--cw) * .7);
+  ${mq.tablet} { --ch: clamp(92px, 13.5svh, 170px); --cw: calc(var(--ch) * 1.9); }
+  padding: .3rem 0 0;
 `;
 const Stagepoint = styled.div`position: relative; width: 100%; perspective: 1700px; perspective-origin: 50% 30%;`;
 const List = styled.ul`
@@ -33,21 +33,30 @@ const Card = styled.button`
 const Dim = styled.span`position: absolute; inset: 0; z-index: 3; background: rgb(8 16 14); opacity: var(--dim, 0); pointer-events: none;`;
 const Text = styled.span`position: absolute; z-index: 2; left: 1rem; right: 1rem; bottom: .85rem; display: grid; gap: .15rem;
   .ej { justify-self: start; margin-bottom: .2rem; padding: .05rem .45rem; border-radius: 999px; border: 1px dashed rgb(246 247 244 / .7); font-size: .58rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-  strong { font: clamp(.9rem, 1.15vw, 1.05rem)/1.15 ${({ theme }) => theme.font.serif}; font-weight: 400; text-shadow: 0 2px 8px rgb(0 0 0 / .7); }
+  strong { font: clamp(.9rem, 1.15vw, 1.05rem)/1.15 ${({ theme }) => theme.font.serif}; font-weight: 400; color: #FFFFFF; text-shadow: 0 1px 2px rgb(0 0 0 / .9), 0 2px 10px rgb(0 0 0 / .8); }
   em { font-style: normal; font-weight: 700; font-size: clamp(.85rem, 1.1vw, 1rem); color: ${({ theme }) => theme.color.goldLt}; }
-  em small { font-size: .7em; font-weight: 500; color: ${({ theme }) => theme.color.mist}; }`;
+  em small { font-size: .7em; font-weight: 600; color: #FFFFFF; text-shadow: 0 1px 6px rgb(0 0 0 / .9); }`;
+/* Flechas: en tableta y escritorio, a los lados de la tira (cerca de sus extremos); en móvil, junto a los puntos. */
 const Arrow = styled.button`
-  position: absolute; z-index: 40; top: 50%; margin-top: -26px; display: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
   color: ${({ theme }) => theme.color.goldLt}; background: rgb(16 28 25 / .55); border: 1.5px solid ${({ theme }) => theme.color.gold}; backdrop-filter: blur(6px);
   transition: background .3s, transform .3s;
   &:hover { background: rgb(201 162 39 / .22); transform: scale(1.06); }
+  &:focus-visible { outline: 3px solid ${({ theme }) => theme.color.goldLt}; outline-offset: 3px; }
+`;
+const SideArrow = styled(Arrow)`
+  display: none; position: absolute; z-index: 40; top: 50%; margin-top: -22px;
   ${mq.tablet} { display: grid; }
 `;
-const Dots = styled.ol`display: flex; gap: .55rem; margin: 0; padding: 0; list-style: none; @media (max-height: 640px) { display: none; }`;
+const MobileArrow = styled(Arrow)`${mq.tablet} { display: none; }`;
+const Pager = styled.div`display: flex; align-items: center; justify-content: center; gap: .5rem; padding-bottom: clamp(.4rem, 1.6svh, 1rem);`;
+/* Puntos centrados bajo la tira. Cada punto tiene un área táctil de 44 × 44 px. */
+const Dots = styled.ol`display: flex; margin: 0; padding: 0; list-style: none;
+  li { display: grid; place-items: center; width: 32px; height: 44px; }`;
 const Dot = styled.button`display: block; width: ${({ on }) => (on ? '10px' : '7px')}; height: ${({ on }) => (on ? '10px' : '7px')}; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
   background: ${({ on, theme }) => (on ? theme.color.gold : 'rgb(246 247 244 / .55)')}; box-shadow: ${({ on }) => (on ? '0 0 0 4px rgb(201 162 39 / .28)' : 'none')}; transition: all .35s;
-  /* Zona táctil ampliada sin cambiar el tamaño visual */
-  position: relative; &::before { content: ''; position: absolute; inset: -9px; }`;
+  position: relative; &::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  &:focus-visible { outline: 2px solid ${({ theme }) => theme.color.goldLt}; outline-offset: 4px; }`;
 
 export default function LodgingRibbon({ lodgings, active, onSelect, itemsRef, containerRef }) {
   const drag = useRef({ x: 0, moved: false });
@@ -82,14 +91,19 @@ export default function LodgingRibbon({ lodgings, active, onSelect, itemsRef, co
             </Item>
           ))}
         </List>
-        <Arrow type="button" style={{ left: 'clamp(.8rem, 2vw, 2rem)' }} onClick={() => go(active - 1)} aria-label="Alojamiento anterior"><ChevronLeft /></Arrow>
-        <Arrow type="button" style={{ right: 'clamp(.8rem, 2vw, 2rem)' }} onClick={() => go(active + 1)} aria-label="Alojamiento siguiente"><ChevronRight /></Arrow>
+        {/* La tira visible mide unas 2,8 tarjetas: las flechas quedan justo afuera de sus extremos. */}
+        <SideArrow type="button" style={{ left: 'max(.8rem, calc(50% - var(--cw) * 1.42 - 60px))' }} onClick={() => go(active - 1)} aria-label="Alojamiento anterior"><ChevronLeft /></SideArrow>
+        <SideArrow type="button" style={{ right: 'max(.8rem, calc(50% - var(--cw) * 1.42 - 60px))' }} onClick={() => go(active + 1)} aria-label="Alojamiento siguiente"><ChevronRight /></SideArrow>
       </Stagepoint>
+      <Pager>
+      <MobileArrow type="button" onClick={() => go(active - 1)} aria-label="Alojamiento anterior"><ChevronLeft /></MobileArrow>
       <Dots aria-label="Paginación de alojamientos">
         {lodgings.map((l, i) => (
           <li key={l.id}><Dot type="button" on={i === active} onClick={() => i !== active && onSelect(i)} aria-label={`Ver ${l.name}`} aria-current={i === active ? 'true' : undefined} /></li>
         ))}
       </Dots>
+      <MobileArrow type="button" onClick={() => go(active + 1)} aria-label="Alojamiento siguiente"><ChevronRight /></MobileArrow>
+      </Pager>
     </Wrap>
   );
 }

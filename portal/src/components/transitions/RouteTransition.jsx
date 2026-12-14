@@ -125,6 +125,8 @@ export default function RouteTransition({ from, to, sections }) {
           onUpdate: (self) => setNavTone(to.id, self.progress < 0.8 ? 'dark' : 'light'),
           onLeave: () => { setNavTone(to.id, 'light'); gsap.to(stage.current, { autoAlpha: 0, duration: 0.5, ease: 'power2.out', overwrite: true }); },
           onEnterBack: () => gsap.to(stage.current, { autoAlpha: 1, duration: 0.25, overwrite: true }),
+          // Al subir por encima del inicio, la barra vuelve a claro (antes quedaba oscura sobre la sección anterior).
+          onLeaveBack: () => setNavTone(to.id, 'light'),
         });
         // Mientras sube el telón (antes de fijarse), la barra ya va sobre papel claro.
         ScrollTrigger.create({
