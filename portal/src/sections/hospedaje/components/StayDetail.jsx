@@ -37,7 +37,9 @@ const Services = styled.ul`display: flex; flex-wrap: wrap; gap: .4rem; margin: .
   li { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .65rem; border-radius: 999px; font-size: .78rem; font-weight: 500;
     background: rgb(246 247 244 / .08); border: 1px solid rgb(246 247 244 / .14); color: ${({ theme }) => theme.color.warm}; }
   svg { width: 15px; height: 15px; color: ${({ theme }) => theme.color.goldLt}; }
-  @media (max-height: 780px) { margin-top: .55rem; li { padding: .22rem .55rem; font-size: .74rem; } }`;
+  @media (max-height: 780px) { margin-top: .55rem; li { padding: .22rem .55rem; font-size: .74rem; } }
+  /* Teléfonos bajos: sin servicios en la ficha, para que no tape el título (siguen en «Ver todos»). */
+  @media (max-width: 699px) and (max-height: 760px) { display: none; }`;
 const Footer = styled.div`display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1rem;
   margin-top: clamp(.8rem, 2svh, 1.1rem); padding-top: clamp(.7rem, 1.8svh, 1rem); border-top: 1px solid rgb(246 247 244 / .12);
   @media (max-height: 780px) { margin-top: .6rem; padding-top: .6rem; }`;

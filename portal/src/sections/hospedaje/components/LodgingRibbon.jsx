@@ -9,7 +9,7 @@ const Wrap = styled.div`
   grid-area: ribbon; position: relative; min-width: 0; display: grid; justify-items: center; gap: clamp(.3rem, 1.2svh, .7rem);
   --cw: min(66vw, 270px); --ch: calc(var(--cw) * .7);
   ${mq.tablet} { --ch: clamp(104px, 16.5svh, 176px); --cw: calc(var(--ch) * 1.9); }
-  padding: .5rem 0 clamp(.6rem, 2.2svh, 1.4rem);
+  padding: .5rem 0 clamp(.5rem, 1.6svh, 1.1rem);
 `;
 const Stagepoint = styled.div`position: relative; width: 100%; perspective: 1700px; perspective-origin: 50% 30%;`;
 const List = styled.ul`
@@ -33,9 +33,9 @@ const Card = styled.button`
 const Dim = styled.span`position: absolute; inset: 0; z-index: 3; background: rgb(8 16 14); opacity: var(--dim, 0); pointer-events: none;`;
 const Text = styled.span`position: absolute; z-index: 2; left: 1rem; right: 1rem; bottom: .85rem; display: grid; gap: .15rem;
   .ej { justify-self: start; margin-bottom: .2rem; padding: .05rem .45rem; border-radius: 999px; border: 1px dashed rgb(246 247 244 / .7); font-size: .58rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-  strong { font: clamp(.9rem, 1.15vw, 1.05rem)/1.15 ${({ theme }) => theme.font.serif}; font-weight: 400; text-shadow: 0 2px 8px rgb(0 0 0 / .7); }
+  strong { font: clamp(.9rem, 1.15vw, 1.05rem)/1.15 ${({ theme }) => theme.font.serif}; font-weight: 400; color: #FFFFFF; text-shadow: 0 1px 2px rgb(0 0 0 / .9), 0 2px 10px rgb(0 0 0 / .8); }
   em { font-style: normal; font-weight: 700; font-size: clamp(.85rem, 1.1vw, 1rem); color: ${({ theme }) => theme.color.goldLt}; }
-  em small { font-size: .7em; font-weight: 500; color: ${({ theme }) => theme.color.mist}; }`;
+  em small { font-size: .7em; font-weight: 600; color: #FFFFFF; text-shadow: 0 1px 6px rgb(0 0 0 / .9); }`;
 const Arrow = styled.button`
   position: absolute; z-index: 40; top: 50%; margin-top: -26px; display: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
   color: ${({ theme }) => theme.color.goldLt}; background: rgb(16 28 25 / .55); border: 1.5px solid ${({ theme }) => theme.color.gold}; backdrop-filter: blur(6px);
@@ -44,12 +44,17 @@ const Arrow = styled.button`
   ${mq.tablet} { display: grid; }
 `;
 const Dots = styled.ol`display: flex; gap: .55rem; margin: 0; padding: 0; list-style: none; @media (max-height: 640px) { display: none; }`;
+/* Fila de controles bajo el anillo: puntos + «Ver todos los alojamientos». */
+const ControlsRow = styled.div`display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem 1.4rem; padding-inline: 1rem;
+  /* Márgenes negativos: el botón no agrega alto a la fila (la ficha y el título no se mueven). */
+  > button { min-height: 40px; padding-block: .4rem; margin-block: -15px; }
+  @media (max-height: 640px) { > button { margin-block: 0; } }`;
 const Dot = styled.button`display: block; width: ${({ on }) => (on ? '10px' : '7px')}; height: ${({ on }) => (on ? '10px' : '7px')}; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
   background: ${({ on, theme }) => (on ? theme.color.gold : 'rgb(246 247 244 / .55)')}; box-shadow: ${({ on }) => (on ? '0 0 0 4px rgb(201 162 39 / .28)' : 'none')}; transition: all .35s;
   /* Zona táctil ampliada sin cambiar el tamaño visual */
   position: relative; &::before { content: ''; position: absolute; inset: -9px; }`;
 
-export default function LodgingRibbon({ lodgings, active, onSelect, itemsRef, containerRef }) {
+export default function LodgingRibbon({ lodgings, active, onSelect, itemsRef, containerRef, actions }) {
   const drag = useRef({ x: 0, moved: false });
   const n = lodgings.length;
   const go = (i) => onSelect(((i % n) + n) % n);
@@ -85,11 +90,14 @@ export default function LodgingRibbon({ lodgings, active, onSelect, itemsRef, co
         <Arrow type="button" style={{ left: 'clamp(.8rem, 2vw, 2rem)' }} onClick={() => go(active - 1)} aria-label="Alojamiento anterior"><ChevronLeft /></Arrow>
         <Arrow type="button" style={{ right: 'clamp(.8rem, 2vw, 2rem)' }} onClick={() => go(active + 1)} aria-label="Alojamiento siguiente"><ChevronRight /></Arrow>
       </Stagepoint>
+      <ControlsRow>
       <Dots aria-label="Paginación de alojamientos">
         {lodgings.map((l, i) => (
           <li key={l.id}><Dot type="button" on={i === active} onClick={() => i !== active && onSelect(i)} aria-label={`Ver ${l.name}`} aria-current={i === active ? 'true' : undefined} /></li>
         ))}
       </Dots>
+      {actions}
+      </ControlsRow>
     </Wrap>
   );
 }

@@ -1,20 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { keyframes } from '@emotion/react';
 import { mq, posterType } from '@/styles/theme';
 import NavSpace from '@/components/ui/NavSpace';
-import { RESTAURANTS, PRICE_LABEL } from './data';
+import { RESTAURANTS, FEATURED, PRICE_LABEL } from './data';
 import { useScrollSteps } from './useScrollSteps';
 import { GoldButton } from '@/components/ui/GoldButton';
 import RestaurantDialog from './components/RestaurantDialog';
+import PlaceDirectory, { SeeAllButton, SeeAllIcon } from '@/components/directory/PlaceDirectory';
 import { ArrowRight, ChevronLeft, ChevronRight, Clock, Pin, Pot, Storefront } from '@/components/ui/Icons';
 
 /*
  * Portada y recorrido en una sola sección.
  * Un único índice (`active`) decide fondo, ficha, consejo, contador, miniatura resaltada y ficha del diálogo.
  * El contenedor mide varias pantallas de alto y el escenario queda fijo (sticky): el scroll vertical avanza de parada.
+ * El recorrido muestra hasta cuatro lugares destacados; «Ver todos los lugares para comer» convierte el área del
+ * carrusel en el listado completo (PlaceDirectory), sin salir de la sección.
  */
-const N = RESTAURANTS.length;
+const N = FEATURED.length;
 const pad = (n) => String(n).padStart(2, '0');
 
 const Wrapper = styled.div`
@@ -89,9 +92,8 @@ const BigNum = styled.span`
   ${mq.desktop} { right: auto; left: 34vw; top: 4vh; }
 `;
 
-/* ---------- Columna derecha: postal con la foto real + consejo ---------- */
-/* Móvil: solo el consejo, arriba a la derecha (la foto ya se ve de fondo). Tableta y escritorio: postal nítida
-   con el consejo como nota adhesiva debajo. Todo es decorativo salvo el texto del consejo. */
+/* ---------- Columna derecha: postal con la foto real ---------- */
+/* Solo en tableta y escritorio (en móvil la foto ya se ve de fondo). Es decorativa. */
 const Aside = styled.div`
   position: absolute; z-index: 1; top: 4rem; right: var(--px); width: min(64vw, 250px); pointer-events: none;
   ${mq.tablet} { top: 3.6rem; width: clamp(240px, 32vw, 320px); }
@@ -108,20 +110,20 @@ const Postal = styled.figure`
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   ${mq.tablet} { display: block; }
 `;
-const pop = keyframes`from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; }`;
-const Tip = styled.p`
-  position: relative; padding: .7rem .9rem .75rem; border-radius: 14px; background: #FFFDF8; color: ${({ theme }) => theme.color.ink};
-  border-left: 4px solid ${({ theme }) => theme.color.mustard}; box-shadow: 0 14px 30px rgb(0 0 0 / .4);
-  font: 600 1rem/1.2 ${({ theme }) => theme.font.script}; animation: ${pop} .4s ease both;
-  small { display: block; margin-bottom: .2rem; font: 700 .6rem ${({ theme }) => theme.font.sans}; letter-spacing: .14em; text-transform: uppercase; color: ${({ theme }) => theme.color.terracotta}; }
-  ${mq.tablet} { margin: -1.4rem 0 0 -1.6rem; width: 88%; transform: rotate(1deg); font-size: 1.15rem; }
+/* ---------- «Ver todos»: el listado ocupa el área del recorrido, bajo el encabezado ---------- */
+const DirectoryArea = styled.div`
+  position: absolute; z-index: 2; top: 3.6rem; left: var(--px); right: var(--px); bottom: clamp(.8rem, 3vh, 1.6rem);
+  display: flex; flex-direction: column; justify-content: flex-start;
+  ${mq.desktop} { top: 5rem; max-width: 1180px; margin-inline: auto; }
 `;
 
 /* ---------- Controles inferiores ---------- */
 const Controls = styled.div`
   position: relative; padding: .4rem var(--px) clamp(.9rem, 3vh, 1.6rem);
-  display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'bar nav' 'minis minis';
-  ${mq.desktop} { grid-template-areas: 'bar bar' 'minis nav'; align-items: center; gap: .9rem 1.6rem; }
+  display: grid; gap: .6rem .8rem; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'bar bar' 'all nav' 'minis minis'; align-items: center;
+  > button { grid-area: all; justify-self: start; }
+  @media (max-width: 479px) { > button { font-size: .8rem; padding-inline: .85rem; gap: .4rem; } }
+  ${mq.desktop} { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'all bar nav' 'minis minis minis'; gap: .9rem 1.6rem; }
 `;
 const Bar = styled.div`
   grid-area: bar; align-self: center; height: 2px; border-radius: 2px; background: rgb(246 247 244 / .16); overflow: hidden;
@@ -131,6 +133,7 @@ const NavBox = styled.div`
   grid-area: nav; display: flex; align-items: center; gap: .7rem;
   .count { font: 400 1.5rem/1 ${({ theme }) => theme.font.serif}; font-variant-numeric: tabular-nums; min-width: 4.4rem; }
   .count small { font: 500 .78rem ${({ theme }) => theme.font.sans}; color: rgb(246 247 244 / .6); margin-left: .25rem; }
+  @media (max-width: 479px) { .count { display: none; } }
   button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
     border: 1px solid rgb(246 247 244 / .4); background: rgb(16 10 5 / .45); color: ${({ theme }) => theme.color.warm}; backdrop-filter: blur(6px);
     transition: background .2s, border-color .2s, color .2s; }
@@ -166,23 +169,55 @@ const Mini = styled.button`
   &:focus-visible { outline-color: ${({ theme }) => theme.color.goldLt}; }
 `;
 
+/** Datos que muestra el listado: nombre, especialidad y sector (solo los que existen). */
+const toPlace = (x) => ({
+  id: x.id, name: x.name, photo: x.photo, photoAlt: x.photoAlt, kicker: [x.kind, x.category].filter(Boolean).join(' · '), raw: x,
+  facts: [x.dish && { icon: <Pot size={14} />, text: x.dish }, x.sector && { icon: <Pin size={14} />, text: x.sector }].filter(Boolean),
+});
+const PLACES = RESTAURANTS.map(toPlace);
+
+function RestaurantDetail({ raw: r }) {
+  return (
+    <>
+      {r.description && <p className="desc">{r.description}</p>}
+      <dl>
+        {r.dish && <div><dt><Pot size={18} /><span className="sr-only">Especialidad</span></dt><dd><strong>Para probar:</strong> {r.dish}</dd></div>}
+        {r.sector && <div><dt><Pin size={18} /><span className="sr-only">Ubicación</span></dt><dd>{r.sector === 'Sotaquirá' ? 'Sotaquirá, Boyacá' : `${r.sector}, Sotaquirá`}</dd></div>}
+        {r.hours && <div><dt><Clock size={18} /><span className="sr-only">Horario</span></dt><dd>{r.hours}</dd></div>}
+        {r.price ? <div><dt aria-hidden="true">$</dt><dd><span className="sr-only">Precio: </span>{PRICE_LABEL[r.price]}</dd></div> : null}
+      </dl>
+      <p className="note">Información y fotos de la guía SITUR Sotaquirá.</p>
+    </>
+  );
+}
+
 export default function GastronomiaSection() {
   const { wrapper, target, active, goTo } = useScrollSteps(N);
   const [open, setOpen] = useState(null);
+  const [list, setList] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const saved = useRef(0);
+  const allBtn = useRef(null);
   const minis = useRef(null);
   const btns = useRef([]);
-  const r = RESTAURANTS[active];
+  const r = FEATURED[active];
+  const bgId = (list && preview) || r.id;
 
   // En móvil, la miniatura activa se mantiene a la vista dentro de la tira.
   useEffect(() => {
-    const list = minis.current; const el = btns.current[active]?.parentElement;
-    if (!list || !el || list.scrollWidth <= list.clientWidth) return;
+    const strip = minis.current; const el = btns.current[active]?.parentElement;
+    if (!strip || !el || strip.scrollWidth <= strip.clientWidth) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    list.scrollTo({ left: el.offsetLeft - (list.clientWidth - el.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+    strip.scrollTo({ left: el.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
   }, [active]);
 
-  // Lleva el foco al selector de esta misma sección sin mover el scroll (no cambia de parada).
-  const toMinis = (e) => { e.preventDefault(); btns.current[active]?.focus({ preventScroll: true }); };
+  const openList = () => { saved.current = active; setList(true); };
+  // «Volver al recorrido»: regresa a la tarjeta que se estaba viendo al abrir el listado.
+  const closeList = useCallback(() => {
+    setList(false);
+    if (saved.current !== active) goTo(saved.current);
+    requestAnimationFrame(() => allBtn.current?.focus({ preventScroll: true }));
+  }, [active, goTo]);
 
   const onKey = (e, i) => {
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -197,7 +232,7 @@ export default function GastronomiaSection() {
     <Wrapper ref={wrapper} aria-label="Gastronomía de Sotaquirá" role="region">
       <Stage ref={target}>
         <Backs aria-hidden="true">
-          {RESTAURANTS.map((x, i) => <img key={x.id} src={x.background} alt="" data-on={i === active} decoding="async" />)}
+          {RESTAURANTS.map((x) => <img key={x.id} src={x.background} alt="" data-on={x.id === bgId} decoding="async" />)}
         </Backs>
         <Shade />
 
@@ -205,48 +240,58 @@ export default function GastronomiaSection() {
 
         <div style={{ display: 'contents' }}>
         <Main>
-          <BigNum aria-hidden="true" key={`n${active}`}>{pad(active + 1)}</BigNum>
           <Editorial>
             <h2>Sabores que cuentan nuestra historia</h2>
             <p>Ruta del sabor · Restaurantes de la guía SITUR Sotaquirá</p>
           </Editorial>
 
-          <Aside>
-            <Postal key={`p${active}`} aria-hidden="true">
-              <img src={r.photo} alt="" decoding="async" />
-              <figcaption>{r.dish}</figcaption>
-            </Postal>
-            <Tip key={`t${active}`}><small>Consejo de la casa</small>{r.tip}</Tip>
-          </Aside>
+          {list ? (
+            <DirectoryArea>
+              <PlaceDirectory
+                id="gastro-todos" kicker={`Guía SITUR Sotaquirá · ${PLACES.length} lugares`} title="Todos los lugares para comer"
+                items={PLACES} renderDetail={RestaurantDetail} onClose={closeList} onPreview={setPreview}
+              />
+            </DirectoryArea>
+          ) : (
+            <>
+              <BigNum aria-hidden="true" key={`n${active}`}>{pad(active + 1)}</BigNum>
+              <Aside>
+                <Postal key={`p${active}`} aria-hidden="true">
+                  <img src={r.photo} alt="" decoding="async" />
+                  <figcaption>{r.dish}</figcaption>
+                </Postal>
+              </Aside>
 
-          <Info>
-            <div className="anim" key={r.id}>
-              <p className="tags"><span className="cat">{r.kind} · {r.category}</span></p>
-              <h3 id="parada-actual"><span className="sr-only">{r.kind} </span>{r.short}</h3>
-              <p className="dish"><Pot size={20} />{r.dish}</p>
-              <p className="desc">{r.description}</p>
-              <p className="meta">
-                <span><Pin size={16} />{r.sector}</span>
-                <span><Clock size={16} />{r.hours || 'Horario por confirmar'}</span>
-                <span>{r.price ? <b aria-hidden="true">{'$'.repeat(r.price)}</b> : null}<span className="sr-only">Precio: </span>{PRICE_LABEL[r.price || 0]}</span>
-              </p>
-            </div>
-            <div className="actions">
-              <GoldButton type="button" onClick={() => setOpen(r)} aria-haspopup="dialog" aria-describedby="parada-actual"><Storefront size={18} />Ver restaurante<ArrowRight size={16} /></GoldButton>
-              <a href="#paradas" onClick={toMinis}>Ver restaurantes<ArrowRight size={15} /></a>
-            </div>
-          </Info>
+              <Info>
+                <div className="anim" key={r.id}>
+                  <p className="tags"><span className="cat">{r.kind} · {r.category}</span></p>
+                  <h3 id="parada-actual"><span className="sr-only">{r.kind} </span>{r.short}</h3>
+                  <p className="dish"><Pot size={20} />{r.dish}</p>
+                  <p className="desc">{r.description}</p>
+                  <p className="meta">
+                    <span><Pin size={16} />{r.sector}</span>
+                    <span><Clock size={16} />{r.hours || 'Horario por confirmar'}</span>
+                    <span>{r.price ? <b aria-hidden="true">{'$'.repeat(r.price)}</b> : null}<span className="sr-only">Precio: </span>{PRICE_LABEL[r.price || 0]}</span>
+                  </p>
+                </div>
+                <div className="actions">
+                  <GoldButton type="button" onClick={() => setOpen(r)} aria-haspopup="dialog" aria-describedby="parada-actual"><Storefront size={18} />Ver restaurante<ArrowRight size={16} /></GoldButton>
+                </div>
+              </Info>
+            </>
+          )}
         </Main>
 
-        <Controls>
+        <Controls style={{ display: list ? 'none' : undefined }}>
           <Bar aria-hidden="true"><i /></Bar>
+          <SeeAllButton ref={allBtn} type="button" onClick={openList}><SeeAllIcon size={18} />Ver todos los lugares para comer</SeeAllButton>
           <NavBox>
             <p className="count" aria-hidden="true">{pad(active + 1)}<small>/ {pad(N)}</small></p>
             <button type="button" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Restaurante anterior"><ChevronLeft /></button>
             <button type="button" onClick={() => goTo(active + 1)} disabled={active === N - 1} aria-label="Restaurante siguiente"><ChevronRight /></button>
           </NavBox>
-          <Minis ref={minis} id="paradas" aria-label="Paradas del recorrido" tabIndex={-1}>
-            {RESTAURANTS.map((x, i) => (
+          <Minis ref={minis} id="paradas" aria-label="Lugares destacados del recorrido" tabIndex={-1}>
+            {FEATURED.map((x, i) => (
               <li key={x.id}>
                 <Mini
                   ref={(el) => { btns.current[i] = el; }} type="button"
@@ -266,7 +311,7 @@ export default function GastronomiaSection() {
         </Controls>
 
         </div>
-        <p className="sr-only" aria-live="polite">{`Parada ${active + 1} de ${N}: ${r.name}. ${r.dish}.`}</p>
+        <p className="sr-only" aria-live="polite">{list ? '' : `Parada ${active + 1} de ${N}: ${r.name}. ${r.dish}.`}</p>
       </Stage>
       <RestaurantDialog restaurant={open} onClose={() => setOpen(null)} />
     </Wrapper>
