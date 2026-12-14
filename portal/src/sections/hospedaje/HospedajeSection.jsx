@@ -20,19 +20,23 @@ gsap.registerPlugin(ScrollTrigger);
 const Section = styled.section`position: relative; height: calc(100vh + var(--span)); height: calc(100svh + var(--span));`;
 const Stage = styled.div`
   position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate;
-  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-  grid-template-areas: 'nav' 'intro' '.' 'detail' 'ribbon'; row-gap: clamp(.3rem, 1.4svh, 1rem);
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'nav' 'intro' '.' 'detail' 'all' 'ribbon'; row-gap: clamp(.3rem, 1.4svh, 1rem);
 `;
+/* Fila propia para «Ver todos los alojamientos», sobre la tira y alineada con el borde izquierdo de la ficha. */
+const AllRow = styled.div`grid-area: all; display: flex; padding: 4px clamp(1rem, 4.6vw, 4rem) 0;`;
 /* «Ver todos los alojamientos»: el listado ocupa el área del carrusel y de la ficha, bajo el encabezado. */
 const DirectoryArea = styled.div`
   grid-row: 3 / -1; grid-column: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start;
   padding: 0 clamp(1rem, 4.6vw, 4rem) clamp(.8rem, 3svh, 1.8rem);
   @media (min-width: 1024px) { width: min(100%, 1280px); }
 `;
-const Intro = styled.div`grid-area: intro; padding: clamp(.8rem, 4svh, 2.4rem) clamp(1rem, 4.6vw, 4rem) 0; max-width: 100%;`;
-const Title = styled.h2`font: clamp(2.4rem, min(7.2vw, 8.8svh), 5.9rem)/1.02 ${({ theme }) => theme.font.serif}; font-weight: 400; color: #FFFFFF; text-shadow: 0 4px 24px rgb(0 0 0 / .45);
+const Intro = styled.div`grid-area: intro; padding: clamp(.5rem, 2svh, 1.6rem) clamp(1rem, 4.6vw, 4rem) 0; max-width: 100%;`;
+const Title = styled.h2`font: clamp(2.4rem, min(7.2vw, 7.2svh), 5.9rem)/1.02 ${({ theme }) => theme.font.serif}; font-weight: 400; color: #FFFFFF; text-shadow: 0 4px 24px rgb(0 0 0 / .45);
   [data-list='true'] & { font-size: clamp(1.9rem, min(4.4vw, 6svh), 3.6rem); transition: font-size .4s; }
-  [data-list='true'] & > span { display: inline-block; vertical-align: top; margin-right: .26em; }`;
+  [data-list='true'] & > span { display: inline-block; vertical-align: top; margin-right: .26em; }
+  /* Teléfonos bajos: título en una línea más pequeña para que la ficha no lo tape. */
+  @media (max-width: 699px) and (max-height: 700px) { font-size: 1.9rem; > span { display: inline-block; vertical-align: top; margin-right: .26em; } }`;
 const Line = styled.span`display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em;`;
 const More = styled.em`font-family: 'Playfair Display', ${({ theme }) => theme.font.serif}; font-weight: 700; font-style: italic;
   background: linear-gradient(180deg, #F6DE8A, #C9A227 90%); -webkit-background-clip: text; background-clip: text; color: transparent;`;
@@ -40,9 +44,9 @@ const Sub = styled.p`margin-top: clamp(.5rem, 1.6svh, 1rem); max-width: 34ch; @m
   @media (max-aspect-ratio: 1/1) { max-width: 23ch; } line-height: 1.35; color: #FFFFFF; text-shadow: 0 2px 14px rgb(0 0 0 / .6);
   [data-list='true'] & { display: none; }
   @media (max-width: 699px) and (max-height: 700px) { display: none; }
-  @media (min-width: 700px) and (max-height: 660px) { display: none; }`;
+  @media (min-width: 700px) and (max-height: 740px) { display: none; }`;
 
-const Note = styled.p`margin-top: .5rem; font-size: .78rem; font-weight: 500; letter-spacing: .04em; color: #FFFFFF; text-shadow: 0 1px 3px rgb(0 0 0 / .9), 0 1px 10px rgb(0 0 0 / .7); @media (max-height: 640px), (max-width: 699px) { display: none; } [data-list='true'] & { display: none; }`;
+const Note = styled.p`margin-top: .5rem; font-size: .78rem; font-weight: 500; letter-spacing: .04em; color: #FFFFFF; text-shadow: 0 1px 3px rgb(0 0 0 / .9), 0 1px 10px rgb(0 0 0 / .7); @media (max-height: 800px), (max-width: 699px) { display: none; } [data-list='true'] & { display: none; }`;
 
 /** Datos del listado: nombre, tipo y hasta dos servicios distintivos (solo los que existen). */
 const PLACES = LODGINGS.map((l) => ({
@@ -77,8 +81,11 @@ export default function StayHero() {
   const [active, setActive] = useState(0);
   const [list, setList] = useState(false);
   const [preview, setPreview] = useState(null);
+  const [initial, setInitial] = useState(null);
   const saved = useRef(0);
   const allBtn = useRef(null);
+  const openBtn = useRef(null);
+  const opener = useRef(null);
   const n = FEATURED_LODGINGS.length;
   const bgIndex = Math.max(0, LODGINGS.findIndex((l) => l.id === ((list && preview) || FEATURED_LODGINGS[active].id)));
 
@@ -94,12 +101,13 @@ export default function StayHero() {
     setTimeout(unlock, 2400); // seguro si el usuario interrumpe el desplazamiento
   }, [moveTo, scrollToIndex]);
 
-  const openList = () => { saved.current = active; setList(true); };
-  // «Volver al recorrido»: regresa a la tarjeta que se estaba viendo al abrir el listado.
+  // Principal: ficha del alojamiento que se muestra. Secundaria: listado completo. Ambas dentro de la sección.
+  const openPanel = (id, from) => { saved.current = active; opener.current = from; setInitial(id); setList(true); };
+  // «Volver al recorrido»: conserva la tarjeta que se estaba viendo y devuelve el foco al botón que abrió el panel.
   const closeList = useCallback(() => {
     setList(false);
     if (saved.current !== active) select(saved.current);
-    requestAnimationFrame(() => allBtn.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => opener.current?.current?.focus({ preventScroll: true }));
   }, [active, select]);
 
   useLayoutEffect(() => {
@@ -142,18 +150,19 @@ export default function StayHero() {
           <DirectoryArea>
             <PlaceDirectory
               id="dormir-todos" kicker={`Guía SITUR Sotaquirá · ${PLACES.length} alojamientos`} title="Todos los alojamientos"
-              items={PLACES} renderDetail={LodgingDetail} onClose={closeList} onPreview={setPreview}
+              items={PLACES} renderDetail={LodgingDetail} onClose={closeList} onPreview={setPreview} initialId={initial}
             />
           </DirectoryArea>
         ) : (
-          <StayDetail key={FEATURED_LODGINGS[active].id} lodging={FEATURED_LODGINGS[active]} />
+          <StayDetail key={FEATURED_LODGINGS[active].id} lodging={FEATURED_LODGINGS[active]}
+            openRef={openBtn} onOpen={() => openPanel(FEATURED_LODGINGS[active].id, openBtn)} />
         )}
         {/* El anillo sigue montado (oculto) mientras se ve el listado: conserva su giro y sus medidas. */}
         <div style={{ display: list ? 'none' : 'contents' }}>
-          <LodgingRibbon
-            lodgings={FEATURED_LODGINGS} active={active} onSelect={select} itemsRef={itemsRef} containerRef={listRef}
-            actions={<SeeAllButton ref={allBtn} type="button" onClick={openList}><SeeAllIcon size={18} />Ver todos los alojamientos</SeeAllButton>}
-          />
+          <AllRow>
+            <SeeAllButton ref={allBtn} type="button" onClick={() => openPanel(null, allBtn)}><SeeAllIcon size={18} />Ver todos los alojamientos</SeeAllButton>
+          </AllRow>
+          <LodgingRibbon lodgings={FEATURED_LODGINGS} active={active} onSelect={select} itemsRef={itemsRef} containerRef={listRef} />
         </div>
         <ScrollRail sectionRef={sectionRef} />
       </Stage>

@@ -3,7 +3,8 @@ import styled from '@emotion/styled';
 import gsap from 'gsap';
 import { formatCop } from '../data';
 import { AMENITIES } from './amenities';
-import { ArrowRight, Pin } from '@/components/ui/Icons';
+import { ArrowRight, HomeHeart, Pin } from '@/components/ui/Icons';
+import { PrimaryButton } from '@/components/ui/Actions';
 import { mq } from '@/styles/theme';
 
 /*
@@ -32,31 +33,22 @@ const Location = styled.p`display: flex; align-items: center; gap: .4rem; margin
   @media (max-height: 560px) { display: none; }`;
 const Summary = styled.p`margin-top: .65rem; max-width: 48ch; font-size: clamp(.86rem, 1.05vw, .96rem); line-height: 1.5; color: rgb(246 247 244 / .86);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-  @media (max-height: 820px), (max-width: 699px) { display: none; }`;
+  @media (max-height: 960px), (max-width: 699px) { display: none; }`;
 const Services = styled.ul`display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0 0; padding: 0; list-style: none;
   li { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .65rem; border-radius: 999px; font-size: .78rem; font-weight: 500;
     background: rgb(246 247 244 / .08); border: 1px solid rgb(246 247 244 / .14); color: ${({ theme }) => theme.color.warm}; }
   svg { width: 15px; height: 15px; color: ${({ theme }) => theme.color.goldLt}; }
   @media (max-height: 780px) { margin-top: .55rem; li { padding: .22rem .55rem; font-size: .74rem; } }
   /* Teléfonos bajos: sin servicios en la ficha, para que no tape el título (siguen en «Ver todos»). */
-  @media (max-width: 699px) and (max-height: 760px) { display: none; }`;
+  @media (max-width: 699px) and (max-height: 900px) { display: none; }`;
 const Footer = styled.div`display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1rem;
   margin-top: clamp(.8rem, 2svh, 1.1rem); padding-top: clamp(.7rem, 1.8svh, 1rem); border-top: 1px solid rgb(246 247 244 / .12);
   @media (max-height: 780px) { margin-top: .6rem; padding-top: .6rem; }`;
 const Rate = styled.p`display: grid; line-height: 1.2;
   small { font-size: .7rem; letter-spacing: .04em; color: rgb(227 233 230 / .75); }
   strong { font-size: clamp(1rem, 1.4vw, 1.15rem); font-weight: 700; }`;
-const GoldLink = styled.a`
-  display: inline-flex; align-items: center; gap: .55rem; padding: .7rem 1.35rem; border-radius: 999px; cursor: pointer; white-space: nowrap;
-  font: 600 .88rem ${({ theme }) => theme.font.sans}; text-decoration: none; color: ${({ theme }) => theme.color.deep};
-  background: linear-gradient(180deg, #E4C351, ${({ theme }) => theme.color.gold}); box-shadow: 0 6px 16px rgb(0 0 0 / .3);
-  transition: transform .3s ${({ theme }) => theme.ease}, filter .3s;
-  &:hover { transform: translateY(-2px); filter: brightness(1.08); }
-  @media (max-height: 780px) { padding: .5rem 1.1rem; font-size: .82rem; }
-`;
-
 /** Una sola ficha dinámica: se remonta con `key` y entra con una breve secuencia (sin animación con movimiento reducido). */
-export default function StayDetail({ lodging }) {
+export default function StayDetail({ lodging, onOpen, openRef }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
@@ -70,7 +62,7 @@ export default function StayDetail({ lodging }) {
   return (
     <Card ref={ref} aria-live="polite" aria-label={`Alojamiento seleccionado: ${lodging.name}`}>
       <Kicker data-reveal>{lodging.type}</Kicker>
-      <Name data-reveal>{lodging.name}</Name>
+      <Name data-reveal id={`ficha-${lodging.id}`}>{lodging.name}</Name>
       <Location data-reveal><Pin /> {lodging.location}</Location>
       {lodging.summary && <Summary data-reveal>{lodging.summary}</Summary>}
       <Services data-reveal aria-label="Servicios">
@@ -80,7 +72,7 @@ export default function StayDetail({ lodging }) {
         {lodging.price
           ? <Rate><small>Desde</small><strong>${formatCop(lodging.price)} COP / noche</strong></Rate>
           : <Rate><small>Fuente: guía SITUR Sotaquirá</small><strong>Tarifa por confirmar</strong></Rate>}
-        <GoldLink href={lodging.href}>Conocer alojamiento <ArrowRight /></GoldLink>
+        <PrimaryButton ref={openRef} type="button" onClick={onOpen} aria-describedby={`ficha-${lodging.id}`}><HomeHeart />Conocer alojamiento<ArrowRight /></PrimaryButton>
       </Footer>
     </Card>
   );

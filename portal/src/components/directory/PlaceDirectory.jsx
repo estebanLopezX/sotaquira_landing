@@ -114,16 +114,8 @@ const BackLink = styled.button`
   &:focus-visible { outline: 3px solid ${({ theme }) => theme.color.mustard}; outline-offset: 2px; border-radius: 6px; }
 `;
 
-/** Botón «Ver todos…» que va junto a los controles del carrusel (sobre fondo oscuro). */
-export const SeeAllButton = styled.button`
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .5rem 1.05rem; border-radius: 999px; cursor: pointer;
-  font: 700 .86rem/1.15 ${({ theme }) => theme.font.sans}; text-align: left; color: ${({ theme }) => theme.color.bosque};
-  background: ${({ theme }) => theme.color.paperLt}; border: 1.5px solid ${({ theme }) => theme.color.paperLt};
-  box-shadow: 0 10px 24px -10px rgb(0 0 0 / .75); transition: transform .3s ${({ theme }) => theme.ease}, background .25s, border-color .25s;
-  svg { flex: none; color: ${({ theme }) => theme.color.mustardDk}; }
-  &:hover { transform: translateY(-2px); background: #FFFDF8; border-color: ${({ theme }) => theme.color.mustard}; }
-  &:focus-visible { outline: 3px solid ${({ theme }) => theme.color.goldLt}; outline-offset: 3px; }
-`;
+/** Botón «Ver todos…»: acción secundaria (crema con texto verde), junto a los controles del carrusel. */
+export { SecondaryButton as SeeAllButton } from '@/components/ui/Actions';
 export const SeeAllIcon = Grid;
 
 /**
@@ -132,17 +124,18 @@ export const SeeAllIcon = Grid;
  * @param onClose  vuelve al recorrido
  * @param onPreview  (id | null) => la sección puede cambiar su fondo a la ficha abierta
  */
-export default function PlaceDirectory({ id, kicker, title, items, renderDetail, onClose, onPreview, closeLabel = 'Volver al recorrido' }) {
-  const [openId, setOpenId] = useState(null);
+export default function PlaceDirectory({ id, kicker, title, items, renderDetail, onClose, onPreview, initialId = null, closeLabel = 'Volver al recorrido' }) {
+  // `initialId`: abre directamente la ficha de ese lugar (botón principal «Conocer alojamiento»).
+  const [openId, setOpenId] = useState(initialId);
   const titleRef = useRef(null);
   const detailTitle = useRef(null);
   const body = useRef(null);
   const scrollPos = useRef(0);
   const btns = useRef({});
-  const lastOpened = useRef(null);
+  const lastOpened = useRef(initialId);
   const item = items.find((x) => x.id === openId);
 
-  useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { if (!initialId) titleRef.current?.focus({ preventScroll: true }); }, [initialId]);
   useEffect(() => { onPreview?.(openId); }, [openId, onPreview]);
   useEffect(() => () => onPreview?.(null), [onPreview]);
 

@@ -5,7 +5,7 @@ import { mq, posterType } from '@/styles/theme';
 import NavSpace from '@/components/ui/NavSpace';
 import { RESTAURANTS, FEATURED, PRICE_LABEL } from './data';
 import { useScrollSteps } from './useScrollSteps';
-import { GoldButton } from '@/components/ui/GoldButton';
+import { PrimaryButton } from '@/components/ui/Actions';
 import RestaurantDialog from './components/RestaurantDialog';
 import PlaceDirectory, { SeeAllButton, SeeAllIcon } from '@/components/directory/PlaceDirectory';
 import { ArrowRight, ChevronLeft, ChevronRight, Clock, Pin, Pot, Storefront } from '@/components/ui/Icons';
@@ -120,20 +120,23 @@ const DirectoryArea = styled.div`
 /* ---------- Controles inferiores ---------- */
 const Controls = styled.div`
   position: relative; padding: .4rem var(--px) clamp(.9rem, 3vh, 1.6rem);
-  display: grid; gap: .6rem .8rem; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'bar bar' 'all nav' 'minis minis'; align-items: center;
-  > button { grid-area: all; justify-self: start; }
-  @media (max-width: 479px) { > button { font-size: .8rem; padding-inline: .85rem; gap: .4rem; } }
-  ${mq.desktop} { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'all bar nav' 'minis minis minis'; gap: .9rem 1.6rem; }
+  display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr);
+  ${mq.desktop} { gap: .8rem; }
+`;
+/* Una sola fila de controles sobre las miniaturas: listado a la izquierda; contador y flechas a la derecha.
+   Si no cabe (móvil estrecho), el grupo de navegación baja a su propia fila, alineado a la derecha. */
+const ControlRow = styled.div`
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.2rem; padding-top: 4px;
+  > div { margin-left: auto; }
 `;
 const Bar = styled.div`
-  grid-area: bar; align-self: center; height: 2px; border-radius: 2px; background: rgb(246 247 244 / .16); overflow: hidden;
+  height: 2px; border-radius: 2px; background: rgb(246 247 244 / .16); overflow: hidden;
   i { display: block; height: 100%; background: ${({ theme }) => theme.color.gold}; transform-origin: left; transform: scaleX(calc((var(--p, 0) + 1) / ${N})); }
 `;
 const NavBox = styled.div`
-  grid-area: nav; display: flex; align-items: center; gap: .7rem;
+  display: flex; align-items: center; gap: .7rem;
   .count { font: 400 1.5rem/1 ${({ theme }) => theme.font.serif}; font-variant-numeric: tabular-nums; min-width: 4.4rem; }
   .count small { font: 500 .78rem ${({ theme }) => theme.font.sans}; color: rgb(246 247 244 / .6); margin-left: .25rem; }
-  @media (max-width: 479px) { .count { display: none; } }
   button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
     border: 1px solid rgb(246 247 244 / .4); background: rgb(16 10 5 / .45); color: ${({ theme }) => theme.color.warm}; backdrop-filter: blur(6px);
     transition: background .2s, border-color .2s, color .2s; }
@@ -141,7 +144,7 @@ const NavBox = styled.div`
   button:disabled { opacity: .35; cursor: default; }
 `;
 const Minis = styled.ol`
-  grid-area: minis; display: flex; gap: .6rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--px);
+  display: flex; gap: .6rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--px);
   margin-inline: calc(-1 * var(--px)); padding: .5rem var(--px) .3rem; scrollbar-width: none; &::-webkit-scrollbar { display: none; }
   li { flex: none; width: min(70vw, 250px); scroll-snap-align: start; }
   ${mq.desktop} {
@@ -198,6 +201,7 @@ export default function GastronomiaSection() {
   const [preview, setPreview] = useState(null);
   const saved = useRef(0);
   const allBtn = useRef(null);
+  const openBtn = useRef(null);
   const minis = useRef(null);
   const btns = useRef([]);
   const r = FEATURED[active];
@@ -275,7 +279,7 @@ export default function GastronomiaSection() {
                   </p>
                 </div>
                 <div className="actions">
-                  <GoldButton type="button" onClick={() => setOpen(r)} aria-haspopup="dialog" aria-describedby="parada-actual"><Storefront size={18} />Ver restaurante<ArrowRight size={16} /></GoldButton>
+                  <PrimaryButton ref={openBtn} type="button" onClick={() => setOpen(r)} aria-haspopup="dialog" aria-describedby="parada-actual"><Storefront />Ver restaurante<ArrowRight /></PrimaryButton>
                 </div>
               </Info>
             </>
@@ -283,13 +287,15 @@ export default function GastronomiaSection() {
         </Main>
 
         <Controls style={{ display: list ? 'none' : undefined }}>
-          <Bar aria-hidden="true"><i /></Bar>
+          <ControlRow>
           <SeeAllButton ref={allBtn} type="button" onClick={openList}><SeeAllIcon size={18} />Ver todos los lugares para comer</SeeAllButton>
           <NavBox>
             <p className="count" aria-hidden="true">{pad(active + 1)}<small>/ {pad(N)}</small></p>
             <button type="button" onClick={() => goTo(active - 1)} disabled={active === 0} aria-label="Restaurante anterior"><ChevronLeft /></button>
             <button type="button" onClick={() => goTo(active + 1)} disabled={active === N - 1} aria-label="Restaurante siguiente"><ChevronRight /></button>
           </NavBox>
+          </ControlRow>
+          <Bar aria-hidden="true"><i /></Bar>
           <Minis ref={minis} id="paradas" aria-label="Lugares destacados del recorrido" tabIndex={-1}>
             {FEATURED.map((x, i) => (
               <li key={x.id}>
