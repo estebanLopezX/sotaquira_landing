@@ -321,7 +321,7 @@ export default function SiteMap({ route, place, onPlace, track, onTrack, onOpenT
             </dl>
             <p className="src">
               {sel.gpx
-                ? `Trazado propio en el mapa (simplificado a partir de ${sel.source.provider}).`
+                ? `Trazado simplificado a partir de ${sel.source.provider}.`
                 : `Mapa oficial de ${sel.source.provider} · GPX publicable y punto de inicio por confirmar.`}
               {' '}Fuente: {sel.source.url
                 ? <a href={sel.source.url} target="_blank" rel="noopener noreferrer">{fmtSource(sel)}<span className="sr-only"> (se abre en otra pestaña)</span></a>
