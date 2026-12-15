@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { EmbeddedTextures } from './EmbeddedTextures';
 import { CameraPath } from './CameraPath';
+import { skyState, createSkyMaterial, applySky, bogotaDate, bogotaClock } from './SkyClock';
 
 /**
  * Escena 3D de la plaza (Corceles de la Libertad e iglesia).
@@ -51,6 +52,71 @@ vec3 flagPoint(vec2 q, out vec3 n) {
   material.needsUpdate = true;
 }
 
+// Materiales que comparten plano con otra pieza que debe verse encima (medido en el GLB v14:
+// vanos/vidrios de la iglesia y la Alcaldía, bordillo de la Calle 6, molduras, piezas de los Corceles).
+const DEPTH_PUSH = [
+  [/^Interior de los vanos/, 1],
+  [/^Calzada de adoquín/, 1],
+  [/^Molduras encaladas/, 1],
+  [/^Chapas de bronce ensambladas/, 2],
+  [/^Bronce de crines/, 1],
+  [/^Pátina de bronce café oscuro/, 1],
+  [/^Bronce envejecido$/, 2],
+];
+
+// Tamaño real de cada textura (m por repetición). Las mallas del GLB tienen densidades UV distintas
+// (la nave de la iglesia tiene la mitad que las casas), así que la repetición se calcula por malla.
+const TEXTURE_METERS = {
+  'Calzada de adoquín gris (PBR)': 2.5,     // Poly Haven · Cobblestone Pavement (CC0)
+  'Tejas de barro': 2.5,                    // Poly Haven · Clay Roof Tiles 02 (CC0)
+  roof_sienna: 2.5, roof_garnet: 2.5, roof_ochre: 2.5,
+};
+const TEXTURE_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'];
+
+/** UV por metro (mediana) de una malla, en el espacio del mundo. */
+function uvDensity(mesh) {
+  const { position, uv } = mesh.geometry.attributes;
+  const index = mesh.geometry.index;
+  if (!uv) return 0;
+  const scale = mesh.getWorldScale(new THREE.Vector3());
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const samples = [];
+  const count = index ? index.count : position.count;
+  const step = 3 * Math.max(1, Math.floor(count / 3 / 400));
+  for (let i = 0; i + 1 < count; i += step) {
+    const i0 = index ? index.getX(i) : i;
+    const i1 = index ? index.getX(i + 1) : i + 1;
+    const meters = a.fromBufferAttribute(position, i0).sub(b.fromBufferAttribute(position, i1)).multiply(scale).length();
+    if (meters < 0.05) continue;
+    samples.push(Math.hypot(uv.getX(i0) - uv.getX(i1), uv.getY(i0) - uv.getY(i1)) / meters);
+  }
+  samples.sort((x, y) => x - y);
+  return samples[samples.length >> 1] || 0;
+}
+
+function scaleTextures(meshes) {
+  const clones = new Map();
+  for (const mesh of meshes) {
+    const density = uvDensity(mesh);
+    if (!density) continue;
+    const repeat = Math.round(100 / (TEXTURE_METERS[mesh.material.name] * density)) / 100;
+    const key = `${mesh.material.uuid}:${repeat}`;
+    let material = clones.get(key);
+    if (!material) {
+      material = mesh.material.clone();
+      for (const slot of TEXTURE_SLOTS) {
+        if (!material[slot]) continue;
+        material[slot] = material[slot].clone();
+        material[slot].repeat.set(repeat, repeat);
+        material[slot].offset.set(0, 0);
+      }
+      clones.set(key, material);
+    }
+    mesh.material = material;
+  }
+}
+
 // Ajustes de luz de los Corceles de la Libertad (v19).
 const HORSE_ENV_GROUND = '#b98466';                       // ladrillo de la plaza al atardecer, visto en el reflejo
 const HORSE_METAL = { body: 0.84, parts: 0.88, env: 1.3 };
@@ -59,6 +125,7 @@ const _center = new THREE.Vector3();
 const _dir = new THREE.Vector3();
 const _shade = new THREE.Vector3();
 const _side = new THREE.Vector3();
+const _moonFallback = new THREE.Vector3(-0.35, 0.8, 0.45).normalize(); // luz de luna cuando la luna no ha salido
 
 export default class PlazaScene {
   constructor(canvas, { reducedMotion = false, onOverlay } = {}) {
@@ -83,9 +150,22 @@ export default class PlazaScene {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#3a5a7a');
-    this.camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.2, 400);
+    this.camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.5, 400);
     this.path = new CameraPath();
+    this.farMaterials = [];
+    this.glowMaterials = [];
+    this.horseMaterials = [];
+    this.lightDir = new THREE.Vector3(0.6, 0.4, 0.6).normalize();
+    this.lastLightDir = new THREE.Vector3();
+    this.sunColor = new THREE.Color('#ffc890');
+    this.sunBase = 3.1;
+    this.baseExposure = 1;
+    this.nightFill = 0;
+    this.idle = 0;
+    this.clock = PlazaScene.createClock();
+    this.clockCheck = 30;
     this.#setupLights();
+    this.#exposeClock();
   }
 
   /** Calidad inicial según el equipo; luego se ajusta con el tiempo real de cada fotograma. */
@@ -106,6 +186,7 @@ export default class PlazaScene {
       post: high,                                   // oclusión ambiental (GTAO)
       shadowSize: high ? 4096 : 2048,
       maxRatio: high ? 2 : 1.5,
+      textureMax: high ? 4096 : 1024,               // en celulares las texturas de 2K se suben a 1K (¼ de memoria)
     };
   }
 
@@ -128,11 +209,17 @@ export default class PlazaScene {
     this.monumentFill = new THREE.SpotLight('#ffd8b4', 0, 15, 0.42, 1, 1.4);
     this.monumentFill.castShadow = false;
     scene.add(this.monumentFill, this.monumentFill.target);
+    // Noche: luz cálida de los faroles sobre la fachada de la iglesia (sin sombras, apagada de día).
+    this.facadeLight = new THREE.SpotLight('#ffc98a', 0, 52, 0.5, 1, 1.2);
+    this.facadeLight.position.set(10, 12, 4);
+    this.facadeLight.target.position.set(10.5, 6, -20.5);
+    scene.add(this.facadeLight, this.facadeLight.target);
   }
 
   async parse(buffer) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    loader.register((parser) => new EmbeddedTextures(parser));
+    // Va primero: si no, la extensión WebP integrada de GLTFLoader decodifica antes y no hay reducción.
+    loader.pluginCallbacks.unshift((parser) => new EmbeddedTextures(parser, { maxSize: this.quality.textureMax }));
     const gltf = await loader.parseAsync(buffer, '');
     this.#prepare(gltf);
     this.#placeSun();
@@ -146,11 +233,15 @@ export default class PlazaScene {
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     let skyMesh = null;
     const horseMeshes = [];
+    const scaled = [];
+    const tileRibs = [];
+    let tileMaterial = null;
     this.scene.add(model);
     model.traverse((node) => {
       if (node.isLight) node.visible = false;
       if (node.isCamera) this.path.addKeyframe(node);
       if (!node.isMesh) return;
+      if (node.material?.name === 'Tejas de barro') tileMaterial = node.material;
       const name = `${node.name} ${node.parent?.name || ''}`.replace(/_/g, ' ').toLowerCase();
       const isSky = name.includes('cielo');
       const isFar = name.includes('ladera') || name.includes('valle') || name.includes('montañ');
@@ -159,10 +250,25 @@ export default class PlazaScene {
       node.receiveShadow = !isSky && !isDecal;
       const material = node.material;
       if (isSky) {
-        Object.assign(material, { fog: false, toneMapped: false, depthWrite: false });
+        // El cielo pintado se reemplaza por uno que cambia con la hora; sus nubes se conservan.
+        node.material = createSkyMaterial(material.map);
+        material.dispose();
         node.renderOrder = -1;
+        node.frustumCulled = false;
         skyMesh = node;
       }
+      if (isFar && material?.isMeshBasicMaterial) this.farMaterials.push([material, material.color.clone()]);
+      // De noche: vanos con luz cálida de interior y lentes de los faroles encendidas.
+      if (material && /^(Interior de los vanos|Lente del reflector)/.test(material.name) && !this.glowMaterials.includes(material)) {
+        material.emissive = new THREE.Color(/^Lente/.test(material.name) ? '#ffd9a0' : '#ffb46a');
+        material.emissiveIntensity = 0;
+        this.glowMaterials.push(material);
+      }
+      // Parpadeo: piezas que comparten plano con otra (vanos tras el vidrio, la calzada bajo el andén,
+      // chapas bajo bridas y tubos) se empujan un poco hacia atrás en profundidad, así gana siempre la
+      // que va encima. Solo cambia el desempate del z-buffer; la geometría no se mueve.
+      const pushBack = material && !isDecal && DEPTH_PUSH.find(([re]) => re.test(material.name))?.[1];
+      if (pushBack) Object.assign(material, { polygonOffset: true, polygonOffsetFactor: pushBack, polygonOffsetUnits: pushBack * 2 });
       if (isDecal) {
         Object.assign(material, { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
         node.renderOrder = 2;
@@ -175,31 +281,139 @@ export default class PlazaScene {
       if (/(figura|alada)/.test(name) && material?.metalness > 0.5) material.envMapIntensity = 1.45;
       if (node.parent?.userData?.flag) wireFlag(node, node.parent.userData);
       if (/corcel/.test(name) && material?.metalness > 0.5) horseMeshes.push(node);
+      if (material && /^roof_/.test(material.name)) tileRibs.push(node);
+      if (material && TEXTURE_METERS[material.name]) scaled.push(node);
     });
-    // Reflejos cálidos del atardecer en el bronce: el domo del cielo se prefiltra como mapa de entorno.
+    // Reflejos del cielo en el bronce: el domo se prefiltra como mapa de entorno (se rehace al cambiar la hora).
     if (skyMesh) {
-      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      this.skyMesh = skyMesh;
       const envScene = new THREE.Scene();
-      const dome = skyMesh.clone();
-      dome.material = skyMesh.material.clone();
+      const dome = skyMesh.clone();             // comparte el material: los uniformes de la hora valen para los dos
       dome.applyMatrix4(skyMesh.matrixWorld);
       envScene.add(dome);
       const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 32), new THREE.MeshBasicMaterial({ color: '#6b4636' }));
       ground.rotation.x = -Math.PI / 2;
       envScene.add(ground);
-      this.scene.environment = pmrem.fromScene(envScene, 0.02).texture;
-      this.scene.environmentIntensity = 0.9;
-      // Los Corceles reflejan su propio entorno: el mismo cielo, pero con el suelo de ladrillo iluminado
-      // de la plaza en lugar del marrón oscuro. Así el costado en sombra del metal refleja algo cálido y
-      // se leen cabeza, torso y patas sin aplanar el brillo del lado del sol.
-      ground.material.color.set(HORSE_ENV_GROUND);
-      this.horseEnv = pmrem.fromScene(envScene, 0.04).texture;
-      pmrem.dispose();
+      this.env = { scene: envScene, ground, pmrem: new THREE.PMREMGenerator(this.renderer) };
     }
     this.#tuneHorses(horseMeshes);
+    // Las hileras de teja (roof_sienna, roof_garnet, roof_ochre) eran color liso: reciben la misma
+    // textura de teja, teñida con su color, para que todas las cubiertas compartan el material PBR.
+    if (tileMaterial) {
+      const tinted = new Map();
+      for (const mesh of tileRibs) {
+        let material = tinted.get(mesh.material);
+        if (!material) {
+          material = tileMaterial.clone();
+          material.name = mesh.material.name;
+          material.color.copy(mesh.material.color).lerp(new THREE.Color(1, 1, 1), 0.35);
+          tinted.set(mesh.material, material);
+        }
+        mesh.material = material;
+        scaled.push(mesh);
+      }
+    }
+    scaleTextures(scaled);
     // Perspectiva aérea: las montañas lejanas se azulan como en las fotos del valle.
     this.scene.fog = new THREE.Fog('#9fb0c8', 110, 360);
     this.path.build();
+    this.#applyTime(this.clock.date(), true);
+  }
+
+  // ---------- Hora del día ----------
+  /*
+   * Reloj del cielo. Por defecto sigue la hora real de Bogotá y se revisa cada 30 s. Para pruebas:
+   *   ?hora=06:15 | 12:00 | 17:40 | 21:00   fija una hora de Bogotá
+   *   ?hora=ciclo                            un día entero en 48 s
+   *   window.sotaquiraCielo.hora('19:30') · .ciclo() · .real()   desde la consola, con la escena abierta
+   */
+  static createClock() {
+    const param = new URLSearchParams(location.search).get('hora');
+    return {
+      mode: param === 'ciclo' ? 'ciclo' : param ? 'fija' : 'real',
+      fixed: param && param !== 'ciclo' ? bogotaDate(param) : null,
+      cycleStart: performance.now(),
+      cycleBase: bogotaDate('00:00'),
+      date() {
+        if (this.mode === 'fija') return this.fixed;
+        if (this.mode === 'ciclo') return new Date(this.cycleBase.getTime() + ((performance.now() - this.cycleStart) / 48000 % 1) * 864e5);
+        return new Date();
+      },
+    };
+  }
+
+  #exposeClock() {
+    const scene = this;
+    window.sotaquiraCielo = {
+      hora(hhmm) { Object.assign(scene.clock, { mode: 'fija', fixed: bogotaDate(hhmm) }); scene.#applyTime(scene.clock.date(), true); scene.renderOnce(); return scene.skyNow(); },
+      ciclo() { Object.assign(scene.clock, { mode: 'ciclo', cycleStart: performance.now() }); return 'ciclo de 48 s'; },
+      real() { scene.clock.mode = 'real'; scene.#applyTime(scene.clock.date(), true); scene.renderOnce(); return scene.skyNow(); },
+      estado: () => scene.skyNow(),
+    };
+  }
+
+  skyNow() {
+    const s = this.skyStateNow;
+    return s && { hora: bogotaClock(s.date), franja: s.band, alturaSol: +s.sunAltitude.toFixed(1) };
+  }
+
+  /** Aplica cielo, luces, niebla y exposición para una fecha. `force` rehace reflejos y sombras. */
+  #applyTime(date, force = false) {
+    const s = skyState(date, this.skyStateNow || undefined);
+    this.skyStateNow = s;
+    const c = s.colors;
+    if (this.skyMesh) applySky(this.skyMesh.material, s);
+    // Luz principal: el sol de día; la luna (azulada y tenue) de noche.
+    const night = s.night;
+    const useMoon = s.sunAltitude < -2;
+    const dir = useMoon ? (s.moonUp > 0.05 ? s.moonDir : _moonFallback) : s.sunDir;
+    this.lightDir.copy(dir);
+    if (this.lightDir.y < 0.12) this.lightDir.setY(0.12).normalize(); // sol rasante: sombras largas pero dentro del mapa
+    this.sunColor.copy(c.sun);
+    this.sunBase = s.sunI;
+    if (useMoon) {
+      this.sunColor.set('#a9bde8');
+      this.sunBase = 0.18 + 0.5 * s.moonPhase * Math.min(1, s.moonUp * 3) * night;
+    }
+    this.sun.color.copy(this.sunColor);
+    this.sky.color.copy(c.sky);
+    this.sky.groundColor.copy(c.ground);
+    this.sky.intensity = s.hemi;
+    this.fill.color.copy(c.sky);
+    this.fill.intensity = 0.8 * (1 - night * 0.6);
+    this.rim.color.copy(c.glow);
+    this.rim.intensity = 0.55 * (1 - night * 0.7);
+    this.scene.fog.color.copy(c.fog);
+    this.baseExposure = s.exposure;
+    for (const [material, color] of this.farMaterials) material.color.copy(color).multiply(c.far).multiplyScalar(s.farI);
+    // Acentos cálidos de la noche: iglesia, monumento y faroles.
+    this.facadeLight.intensity = 110 * night;
+    this.facadeLight.visible = night > 0.01; // de día no entra en los sombreadores
+    this.nightFill = night;
+    for (const m of this.glowMaterials) m.emissiveIntensity = (/^Lente/.test(m.name) ? 3 : 0.55) * night;
+    // Reflejos y sombras solo cuando la luz cambió de verdad (no en cada revisión del reloj).
+    const moved = this.lastLightDir.angleTo(this.lightDir) > 0.008;
+    const recolor = Math.abs((this.lastEnvAltitude ?? 999) - s.sunAltitude) > 1.5;
+    if (force || recolor) this.#buildEnvironment(s);
+    if (force || moved) { this.#placeSun(); this.lastLightDir.copy(this.lightDir); this.renderer.shadowMap.needsUpdate = true; }
+  }
+
+  #buildEnvironment(s) {
+    if (!this.env) return;
+    const { scene, ground, pmrem } = this.env;
+    this.lastEnvAltitude = s.sunAltitude;
+    ground.material.color.copy(s.colors.ground).multiplyScalar(0.9);
+    const env = pmrem.fromScene(scene, 0.02).texture;
+    // Los Corceles reflejan su propio entorno: el mismo cielo, pero con el suelo de ladrillo iluminado
+    // de la plaza en lugar del marrón oscuro. Así el costado en sombra del metal refleja algo cálido.
+    ground.material.color.set(HORSE_ENV_GROUND).lerp(s.colors.ground, s.night * 0.7);
+    const horseEnv = pmrem.fromScene(scene, 0.04).texture;
+    this.scene.environment?.dispose();
+    this.horseEnv?.dispose();
+    this.scene.environment = env;
+    this.scene.environmentIntensity = 0.9 * (1 - s.night * 0.45);
+    this.horseEnv = horseEnv;
+    for (const m of this.horseMaterials) m.envMap = horseEnv;
   }
 
   /*
@@ -217,8 +431,8 @@ export default class PlazaScene {
         material = mesh.material.clone();
         const body = /chapas/i.test(material.name);
         material.metalness = Math.min(material.metalness, body ? HORSE_METAL.body : HORSE_METAL.parts);
-        if (this.horseEnv) material.envMap = this.horseEnv;
         material.envMapIntensity = HORSE_METAL.env;
+        this.horseMaterials.push(material);
         tuned.set(mesh.material, material);
       }
       mesh.material = material;
@@ -244,7 +458,7 @@ export default class PlazaScene {
     const center = this.path.get('Recorrido · Corceles de cerca')?.target || new THREE.Vector3();
     // El frustum de sombras cubre el monumento y la iglesia al otro lado de la calle (≈29 m).
     const middle = center.clone().add(new THREE.Vector3(5, 0, -11));
-    this.sun.position.set(middle.x + 16, middle.y + 10.5, middle.z + 12); // v12: same azimuth as the sky glow
+    this.sun.position.copy(middle).addScaledVector(this.lightDir, 40); // dirección real del sol o la luna (SunCalc)
     this.sun.target.position.copy(middle);
     this.rim.position.set(center.x - 6, center.y + 9, center.z - 20);
     this.rim.target.position.copy(center);
@@ -333,7 +547,7 @@ export default class PlazaScene {
   }
 
   /** Avanza la cámara y dibuja. `dt` en segundos. */
-  frame(dt) {
+  frame(dt, force = false) {
     const { state, camera } = this;
     this.time += dt;
     flagTime.value = this.reducedMotion ? 0 : this.time;
@@ -345,17 +559,30 @@ export default class PlazaScene {
     // Una deriva lenta mantiene viva la portada sin distraer.
     const breathe = this.reducedMotion ? 0 : Math.sin(this.time * 0.21) * 0.012 * (1 - state.smoothP * 0.6);
     this.path.apply(camera, state.smoothP, state.yaw + breathe, state.pitch);
-    // El sol de la tarde se calienta al acercarnos al bronce.
-    this.sun.intensity = 3.1 + state.smoothP * 0.5;
-    this.monumentFill.intensity = FILL.intensity * (0.85 + state.smoothP * 0.3);
+    // Reloj del cielo: la hora real se revisa cada 30 s; el ciclo de prueba, en cada fotograma.
+    this.clockCheck -= dt;
+    if (this.clock.mode === 'ciclo' || this.clockCheck <= 0) {
+      this.clockCheck = 30;
+      this.#applyTime(this.clock.date());
+    }
+    if (this.skyMesh) this.skyMesh.material.uniforms.uTime.value = this.reducedMotion ? 0 : this.time;
+    // La luz se calienta un poco al acercarnos al bronce.
+    this.sun.intensity = this.sunBase * (1 + state.smoothP * 0.16);
+    this.monumentFill.intensity = FILL.intensity * (0.85 + state.smoothP * 0.3) * (1 + this.nightFill * 0.8);
     this.#aimMonumentFill();
-    this.renderer.toneMappingExposure = 1.0 + state.smoothP * 0.08;
+    this.renderer.toneMappingExposure = this.baseExposure + state.smoothP * 0.08;
     this.onOverlay?.(state.smoothP);
+    // Quieta (sin scroll ni giro) la escena solo anima banderas y nubes: basta con 30 fps.
+    const moving = Math.abs(state.p - state.smoothP) > 1e-4 || Math.abs(state.yawTarget - state.yaw) > 1e-4
+      || Math.abs(state.pitchTarget - state.pitch) > 1e-4;
+    this.idle = moving ? 0 : this.idle + dt;
+    this.skipFrame = !force && this.idle > 1.5 && !this.skipFrame && dt < 1 / 40;
+    if (this.skipFrame) return;
     this.#render();
     this.#watchPerformance(dt);
   }
 
-  renderOnce() { if (this.ready && !this.disposed) this.frame(1 / 60); }
+  renderOnce() { if (this.ready && !this.disposed) this.frame(1 / 60, true); }
 
   dispose() {
     this.disposed = true;
@@ -371,6 +598,8 @@ export default class PlazaScene {
     });
     this.scene.environment?.dispose();
     this.horseEnv?.dispose();
+    this.env?.pmrem.dispose();
+    if (window.sotaquiraCielo) delete window.sotaquiraCielo;
     this.renderer.dispose();
   }
 }
