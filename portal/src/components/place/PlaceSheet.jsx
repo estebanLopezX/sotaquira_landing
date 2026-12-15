@@ -5,7 +5,7 @@ import { keyframes } from '@emotion/react';
 import { mq } from '@/styles/theme';
 import { getLenis } from '@/lib/scroller';
 import { ChevronLeft, Pin } from '@/components/ui/Icons';
-import Gallery from './Gallery.jsx'; // extensión explícita: en Windows ./Gallery resuelve a gallery.js
+import Gallery from './Gallery';
 import Lightbox from './Lightbox';
 
 /*
