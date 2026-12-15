@@ -225,8 +225,15 @@ export default function SiteMap({ route, place, onPlace, track, onTrack, onOpenT
 
   // Sin lugar ni recorrido elegidos: vuelve el encuadre general de los lugares.
   useEffect(() => {
-    if (!L || place || track) return;
-    mapRef.current.fitBounds(L.latLngBounds(PLACES.map((p) => [p.lat, p.lng])), { padding: [36, 36], maxZoom: 19, animate: !reduced });
+    if (!L || place || track) return undefined;
+    // Tras un frame y con invalidateSize: el mapa puede venir de estar oculto (mapa oficial de un recorrido).
+    const id = requestAnimationFrame(() => {
+      const map = mapRef.current; if (!map) return;
+      const wasHidden = map.getSize().y === 0;
+      map.invalidateSize();
+      map.fitBounds(L.latLngBounds(PLACES.map((p) => [p.lat, p.lng])), { padding: [36, 36], maxZoom: 19, animate: !reduced && !wasHidden });
+    });
+    return () => cancelAnimationFrame(id);
   }, [L, place, track, reduced]);
 
   // Punto señalado en el perfil de elevación → círculo en el mapa.
