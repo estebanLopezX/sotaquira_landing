@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { getLenis } from '@/lib/scroller';
 import styled from '@emotion/styled';
 import { mq } from '@/styles/theme';
 import { useModalScrollLock } from './useModalScrollLock';
@@ -50,6 +51,7 @@ const Body = styled.div`
 
 export default function RouteDialog({ route: r, onClose, onShowOnMap }) {
   const ref = useRef(null);
+  const afterClose = useRef(null);
   useModalScrollLock(Boolean(r));
   useEffect(() => {
     const d = ref.current;
@@ -57,9 +59,16 @@ export default function RouteDialog({ route: r, onClose, onShowOnMap }) {
   }, [r]);
   if (!r) return null;
   const close = () => ref.current.close();
+  // «Ver en el mapa» se ejecuta cuando la ficha ya se cerró: primero vuelve el foco y se reactiva el desplazamiento
+  // (Lenis ignora scrollTo mientras está detenido), después se baja al mapa.
+  const handleClose = () => {
+    onClose();
+    const next = afterClose.current; afterClose.current = null;
+    if (next) { getLenis()?.start(); requestAnimationFrame(next); }
+  };
 
   return (
-    <Dialog ref={ref} data-lenis-prevent aria-labelledby="ruta-titulo" aria-describedby="ruta-intro" onClose={onClose}
+    <Dialog ref={ref} data-lenis-prevent aria-labelledby="ruta-titulo" aria-describedby="ruta-intro" onClose={handleClose}
       onClick={(e) => e.target === e.currentTarget && close()}>
       <Media>
         <img src={r.img.lg} srcSet={`${r.img.sm} 480w, ${r.img.lg} 960w`} sizes="(min-width: 700px) 680px, 100vw" alt={`Foto ilustrativa: ${r.img.alt}`} />
@@ -89,7 +98,7 @@ export default function RouteDialog({ route: r, onClose, onShowOnMap }) {
           <p style={{ gridColumn: '1 / -1' }}><Backpack size={18} /><span><strong>Qué llevar:</strong> {r.bring.join(', ')}.</span></p>
         </div>
         <div className="actions">
-          <GoldButton type="button" onClick={() => { close(); onShowOnMap(r.id); }}>Ver en el mapa</GoldButton>
+          <GoldButton type="button" onClick={() => { const id = r.id; afterClose.current = () => onShowOnMap(id); close(); }}>Ver en el mapa</GoldButton>
           <button type="button" className="ghost" onClick={close}>Cerrar</button>
         </div>
       </Body>
