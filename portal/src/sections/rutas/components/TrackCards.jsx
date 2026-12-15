@@ -1,7 +1,7 @@
 import styled from '@emotion/styled';
 import { mq } from '@/styles/theme';
 import { Clock, Gauge, Route } from '@/components/ui/Icons';
-import { fmtKm, fmtGain, fmtTime } from '../tracks';
+import { fmtKm, fmtGain, fmtTime, fmtSource } from '../tracks';
 
 const List = styled.ul`
   display: grid; grid-auto-flow: column; grid-auto-columns: min(80vw, 300px); gap: .8rem;
@@ -45,7 +45,7 @@ export default function TrackCards({ tracks, active, onOpen }) {
             <div><dt><Gauge size={12} />Desnivel +</dt><dd>{fmtGain(t)}</dd></div>
             <div><dt><Clock size={12} />Tiempo</dt><dd>{fmtTime(t)}</dd></div>
           </dl>
-          <p className="src">Fuente: {t.source.provider}{t.source.ref ? ` · ${t.source.ref}` : ''}{t.level ? ` · ${t.level}` : ''}</p>
+          <p className="src">Fuente: {fmtSource(t)}{t.level ? ` · ${t.level}` : ''}</p>
         </Card>
       ))}
     </List>

@@ -15,7 +15,7 @@ const Figure = styled.figure`
  * `onPoint(punto | null)`: al pasar el puntero o usar ← → sobre el perfil, avisa qué punto del trazado se señala
  * (el mapa lo resalta).
  */
-export default function ElevationProfile({ gpx, onPoint }) {
+export default function ElevationProfile({ gpx, onPoint, officialKm }) {
   const [hi, setHi] = useState(null);
   const W = 600, H = 150, PAD = { l: 38, r: 8, t: 10, b: 20 };
   const d = useMemo(() => {
@@ -24,12 +24,15 @@ export default function ElevationProfile({ gpx, onPoint }) {
     const s = pts.filter((_, i) => i % step === 0 || i === pts.length - 1);
     const min = Math.min(...s.map((p) => p.ele)), max = Math.max(...s.map((p) => p.ele));
     const span = Math.max(1, max - min), total = gpx.distance || 1;
+    // El GPX está simplificado y mide algo menos: el eje se escala a la distancia oficial de la fuente.
+    const scale = officialKm ? (officialKm * 1000) / total : 1;
+    const kmAt = (p) => ((p.d * scale) / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 });
     const x = (p) => PAD.l + (p.d / total) * (W - PAD.l - PAD.r);
     const y = (p) => PAD.t + (1 - (p.ele - min) / span) * (H - PAD.t - PAD.b);
     const line = s.map((p, i) => `${i ? 'L' : 'M'}${x(p).toFixed(1)} ${y(p).toFixed(1)}`).join('');
     const area = `${line}L${x(s[s.length - 1]).toFixed(1)} ${H - PAD.b}L${PAD.l} ${H - PAD.b}Z`;
-    return { s, x, y, line, area, min: Math.round(min), max: Math.round(max), km: (total / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 }) };
-  }, [gpx]);
+    return { s, x, y, kmAt, line, area, min: Math.round(min), max: Math.round(max), km: ((total * scale) / 1000).toLocaleString('es-CO', { maximumFractionDigits: 2 }) };
+  }, [gpx, officialKm]);
   const pick = (i) => { const v = i == null ? null : Math.max(0, Math.min(d.s.length - 1, i)); setHi(v); onPoint?.(v == null ? null : d.s[v]); };
   const fromEvent = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -64,12 +67,12 @@ export default function ElevationProfile({ gpx, onPoint }) {
           <g aria-hidden="true">
             <line x1={d.x(cur)} x2={d.x(cur)} y1={PAD.t} y2={H - PAD.b} stroke="#F6F7F4" strokeOpacity=".6" strokeDasharray="3 3" />
             <circle cx={d.x(cur)} cy={d.y(cur)} r="5" fill="#F0D77C" stroke="#14211F" strokeWidth="2" />
-            <text x={Math.min(W - 70, d.x(cur) + 8)} y={PAD.t + 12} style={{ fill: '#F6F7F4' }}>{(cur.d / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })} km · {Math.round(cur.ele)} m</text>
+            <text x={Math.min(W - 70, d.x(cur) + 8)} y={PAD.t + 12} style={{ fill: '#F6F7F4' }}>{d.kmAt(cur)} km · {Math.round(cur.ele)} m</text>
           </g>
         )}
       </svg>
-      {onPoint && <p className="sr-only" aria-live="polite">{cur ? `Kilómetro ${(cur.d / 1000).toLocaleString('es-CO', { maximumFractionDigits: 1 })}, ${Math.round(cur.ele)} metros` : ''}</p>}
-      <figcaption>Perfil de elevación calculado con las altitudes del archivo GPX.</figcaption>
+      {onPoint && <p className="sr-only" aria-live="polite">{cur ? `Kilómetro ${d.kmAt(cur)} aproximado, ${Math.round(cur.ele)} metros` : ''}</p>}
+      <figcaption>Perfil de elevación con las altitudes del GPX. Distancias aproximadas, ajustadas a la distancia de la fuente.</figcaption>
     </Figure>
   );
 }

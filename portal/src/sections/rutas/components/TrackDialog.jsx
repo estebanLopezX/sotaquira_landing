@@ -9,7 +9,7 @@ import SourceEmbed from './SourceEmbed';
 import TrackMap from './TrackMap';
 import ElevationProfile from './ElevationProfile';
 import { loadGpx } from '../lib/gpx';
-import { fmtKm, fmtGain, fmtTime } from '../tracks';
+import { fmtKm, fmtGain, fmtTime, fmtSource, kmNumber } from '../tracks';
 
 const Body = styled.div`
   display: grid; gap: 1rem; padding: 1.3rem clamp(1.1rem, 4vw, 1.8rem) 1.6rem;
@@ -70,11 +70,11 @@ export default function TrackDialog({ track: t, onClose }) {
         {gpx ? (
           <>
             <TrackMap gpx={gpx} name={t.name} />
-            {gpx.hasEle && <ElevationProfile gpx={gpx} />}
+            {gpx.hasEle && <ElevationProfile gpx={gpx} officialKm={kmNumber(t)} />}
           </>
         ) : <SourceEmbed track={t} />}
         <p className="source">
-          <span>Fuente: {t.source.provider}{t.source.ref ? ` · ${t.source.ref}` : ''}</span>
+          <span>Fuente: {t.source.author ? <>ruta publicada en {t.source.provider} por <strong>{t.source.author}</strong></> : fmtSource(t)}</span>
           {t.source.url
             ? <a href={t.source.url} target="_blank" rel="noopener noreferrer">Ver en {t.source.provider} <span aria-hidden="true">↗</span><span className="sr-only"> (se abre en otra pestaña)</span></a>
             : <span>Enlace de la ficha por confirmar</span>}
