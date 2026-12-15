@@ -1,12 +1,14 @@
-// Puntos del mapa turístico. Las coordenadas (x, y) son de un mapa ILUSTRATIVO de 300×300:
-// no corresponden a ubicaciones reales. Reemplazar cuando la Alcaldía entregue la cartografía.
+// Puntos del mapa de Sotaquirá (coordenadas reales WGS84: latitud, longitud).
+// Solo se publican puntos con coordenadas verificadas. Los tres primeros los entregó la Alcaldía
+// (Esteban, 2026-12-15). Para añadir un lugar: { id, name, lat, lng, category }.
+// Naturaleza, Gastronomía y Alojamientos aún no tienen coordenadas verificadas: ver PENDING_CATEGORIES.
+export const MAP_CENTER = { lat: 5.76549, lng: -73.24783 }; // Plaza Principal
+
 export const PLACES = [
-  { id: 1, name: 'Plaza Principal', x: 150, y: 150 },
-  { id: 2, name: 'Iglesia', x: 168, y: 128 },
-  { id: 3, name: 'Corceles de la Libertad', x: 132, y: 136 },
-  { id: 4, name: 'Naturaleza', x: 236, y: 62 },
-  { id: 5, name: 'Cascadas', x: 258, y: 170 },
-  { id: 6, name: 'Gastronomía', x: 112, y: 192 },
-  { id: 7, name: 'Cultura', x: 186, y: 196 },
-  { id: 8, name: 'Alojamientos', x: 70, y: 110 },
+  { id: 1, name: 'Plaza Principal', lat: 5.76549, lng: -73.24783, category: 'Patrimonio' },
+  { id: 2, name: 'Parroquia Nuestra Señora del Rosario', short: 'Parroquia', lat: 5.76578, lng: -73.24833, category: 'Patrimonio' },
+  { id: 3, name: 'Corceles de la Libertad', lat: 5.76545, lng: -73.24791, category: 'Patrimonio' },
 ];
+
+// Categorías que tendrán pines cuando haya coordenadas verificadas de lugares concretos.
+export const PENDING_CATEGORIES = ['Naturaleza', 'Gastronomía', 'Alojamientos'];

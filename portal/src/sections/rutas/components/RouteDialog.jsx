@@ -5,7 +5,7 @@ import { Backpack, Clock, Close, Gauge, Pin, Route } from '@/components/ui/Icons
 import { GoldButton } from '@/components/ui/GoldButton';
 
 // <dialog> nativo con showModal(): atrapa el foco, cierra con Esc y deja el resto de la página inerte.
-const Dialog = styled.dialog`
+export const Dialog = styled.dialog`
   width: min(640px, calc(100vw - 1.2rem)); max-height: calc(100svh - 1.2rem); padding: 0; border: 1px solid rgb(201 162 39 / .4); border-radius: 18px;
   background: ${({ theme }) => theme.color.deep}; color: ${({ theme }) => theme.color.warm}; box-shadow: 0 30px 80px rgb(0 0 0 / .55); overflow: auto;
   overscroll-behavior: contain;
@@ -19,7 +19,7 @@ const Media = styled.div`
   img { width: 100%; height: 100%; object-fit: cover; }
   &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, ${({ theme }) => theme.color.deep}); }
 `;
-const CloseBtn = styled.button`
+export const CloseBtn = styled.button`
   position: absolute; z-index: 1; top: .6rem; right: .6rem; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
   border: 0; cursor: pointer; background: rgb(20 33 31 / .85); color: ${({ theme }) => theme.color.warm};
 `;
