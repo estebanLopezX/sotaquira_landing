@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { RESTAURANTS, FEATURED, PRICE_LABEL, GASTRO_STEP_SVH } from './data';
 import { useStepScroll } from '@/components/ring/useStepScroll';
@@ -20,6 +20,10 @@ import { ArrowRight, Clock, Pin, Pot, Storefront } from '@/components/ui/Icons';
  * «Ver restaurante» abre la ficha completa y «Ver todos» el listado, ambos dentro de la sección.
  * Tono café cálido propio de la sección (--tint / --card-bg), en lugar del verde de Dónde dormir.
  */
+/* La ficha de detalle (galería, qué probar, ubicación) se descarga solo cuando se va a abrir. */
+const loadSheet = () => import('./sheet');
+const RestaurantSheet = lazy(loadSheet);
+
 const TONE = { '--tint': '16 10 5', '--card-bg': 'rgb(26 17 11 / .9)' };
 const RING_LABELS = { list: 'Restaurantes destacados', prev: 'Restaurante anterior', next: 'Restaurante siguiente', pager: 'Paginación de restaurantes' };
 
@@ -40,23 +44,8 @@ const PLACES = RESTAURANTS.map((x) => ({
   facts: [x.dish && { icon: <Pot size={14} />, text: x.dish }, x.sector && { icon: <Pin size={14} />, text: x.sector }].filter(Boolean),
 }));
 
-function RestaurantDetail({ raw: r }) {
-  return (
-    <>
-      {r.description && <p className="desc">{r.description}</p>}
-      <dl>
-        {r.dish && <div><dt><Pot size={18} /><span className="sr-only">Especialidad</span></dt><dd><strong>Para probar:</strong> {r.dish}</dd></div>}
-        {r.sector && <div><dt><Pin size={18} /><span className="sr-only">Ubicación</span></dt><dd>{r.sector === 'Sotaquirá' ? 'Sotaquirá, Boyacá' : `${r.sector}, Sotaquirá`}</dd></div>}
-        {r.hours && <div><dt><Clock size={18} /><span className="sr-only">Horario</span></dt><dd>{r.hours}</dd></div>}
-        {r.price ? <div><dt aria-hidden="true">$</dt><dd><span className="sr-only">Precio: </span>{PRICE_LABEL[r.price]}</dd></div> : null}
-      </dl>
-      <p className="note">Información y fotos de la guía SITUR Sotaquirá.</p>
-    </>
-  );
-}
-
 /** Ficha del restaurante elegido (misma ficha que la de los alojamientos). */
-function GastroDetail({ r, onOpen, openRef }) {
+function GastroDetail({ r, onOpen, openRef, onPrefetch }) {
   const ref = useRef(null);
   useReveal(ref);
   return (
@@ -71,7 +60,7 @@ function GastroDetail({ r, onOpen, openRef }) {
       </Services>
       <Footer data-reveal>
         <Rate><small>Fuente: guía SITUR Sotaquirá</small><strong>{PRICE_LABEL[r.price || 0]}</strong></Rate>
-        <PrimaryButton ref={openRef} type="button" onClick={onOpen} aria-describedby={`gastro-${r.id}`}><Storefront />Ver restaurante<ArrowRight /></PrimaryButton>
+        <PrimaryButton ref={openRef} type="button" onClick={onOpen} onPointerEnter={onPrefetch} onFocus={onPrefetch} aria-haspopup="dialog" aria-describedby={`gastro-${r.id}`}><Storefront />Ver restaurante<ArrowRight /></PrimaryButton>
       </Footer>
     </Card>
   );
@@ -85,15 +74,15 @@ export default function GastronomiaSection() {
   const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
   const [list, setList] = useState(false);
-  const [preview, setPreview] = useState(null);
-  const [initial, setInitial] = useState(null);
+  const [sheet, setSheet] = useState(null);
   const saved = useRef(0);
   const allBtn = useRef(null);
   const openBtn = useRef(null);
   const opener = useRef(null);
+  const sheetOpener = useRef(null);
   const n = STOPS.length;
   const r = STOPS[active];
-  const bgIndex = Math.max(0, ALL.findIndex((x) => x.id === ((list && preview) || r.id)));
+  const bgIndex = Math.max(0, ALL.findIndex((x) => x.id === (sheet || r.id)));
 
   const { moveTo } = useRibbon({ count: n, itemsRef, containerRef: listRef, onChange: setActive, reduced });
   const { scrollToIndex } = useStepScroll({ sectionRef, count: n, onIndex: (i) => { if (!lock.current) moveTo(i); } });
@@ -107,8 +96,12 @@ export default function GastronomiaSection() {
     setTimeout(unlock, 2400); // seguro si el usuario interrumpe el desplazamiento
   }, [moveTo, scrollToIndex]);
 
-  // Principal: ficha del restaurante que se muestra. Secundaria: listado completo. Ambas dentro de la sección.
-  const openPanel = (id, from) => { saved.current = active; opener.current = from; setInitial(id); setList(true); };
+  // Secundaria: listado completo dentro de la sección.
+  const openPanel = (from) => { saved.current = active; opener.current = from; setList(true); };
+  // Principal (y cada tarjeta del listado): ficha de detalle encima de todo. Al cerrarla, el foco vuelve a quien la abrió
+  // y el carrusel o el listado siguen donde estaban.
+  const openSheet = (id, el) => { sheetOpener.current = el; setSheet(id); };
+  const closeSheet = useCallback(() => { setSheet(null); focusWhenShown(() => sheetOpener.current); }, []);
   // «Volver al recorrido»: conserva la tarjeta que se estaba viendo y devuelve el foco al botón que abrió el panel.
   const closeList = useCallback(() => {
     setList(false);
@@ -135,16 +128,16 @@ export default function GastronomiaSection() {
           <DirectoryArea>
             <PlaceDirectory
               id="gastro-todos" kicker={`Guía SITUR Sotaquirá · ${PLACES.length} lugares`} title="Todos los lugares para comer"
-              items={PLACES} renderDetail={RestaurantDetail} onClose={closeList} onPreview={setPreview} initialId={initial}
+              items={PLACES} onOpenItem={(x, el) => openSheet(x.id, el)} onClose={closeList}
             />
           </DirectoryArea>
         ) : (
-          <GastroDetail key={r.id} r={r} openRef={openBtn} onOpen={() => openPanel(r.id, openBtn)} />
+          <GastroDetail key={r.id} r={r} openRef={openBtn} onOpen={() => openSheet(r.id, openBtn.current)} onPrefetch={loadSheet} />
         )}
         {/* El anillo sigue montado (oculto) mientras se ve el listado: conserva su giro y sus medidas. */}
         <div style={{ display: list ? 'none' : 'contents' }}>
           <AllRow>
-            <SeeAllButton ref={allBtn} type="button" onClick={() => openPanel(null, allBtn)}><SeeAllIcon size={18} />Ver todos los lugares para comer</SeeAllButton>
+            <SeeAllButton ref={allBtn} type="button" onClick={() => openPanel(allBtn)}><SeeAllIcon size={18} />Ver todos los lugares para comer</SeeAllButton>
           </AllRow>
           <RingCarousel items={STOPS} active={active} onSelect={select} itemsRef={itemsRef} containerRef={listRef}
             describe={(x) => `${x.name}, ${x.dish || x.category}`} labels={RING_LABELS}
@@ -152,6 +145,11 @@ export default function GastronomiaSection() {
         </div>
         <ScrollRail sectionRef={sectionRef} />
       </Stage>
+      {sheet && (
+        <Suspense fallback={null}>
+          <RestaurantSheet restaurant={RESTAURANTS.find((x) => x.id === sheet)} onClose={closeSheet} />
+        </Suspense>
+      )}
     </Section>
   );
 }

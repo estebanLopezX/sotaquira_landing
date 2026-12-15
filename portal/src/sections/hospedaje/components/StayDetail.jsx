@@ -7,7 +7,7 @@ import { Card, Kicker, Name, Location, Summary, Services, Footer, Rate, useRevea
 
 /* Ficha del alojamiento elegido. Estilos compartidos con Gastronomía: components/ring/DetailCard.jsx. */
 /** Una sola ficha dinámica: se remonta con `key` y entra con una breve secuencia (sin animación con movimiento reducido). */
-export default function StayDetail({ lodging, onOpen, openRef }) {
+export default function StayDetail({ lodging, onOpen, openRef, onPrefetch }) {
   const ref = useRef(null);
   useReveal(ref);
 
@@ -24,7 +24,7 @@ export default function StayDetail({ lodging, onOpen, openRef }) {
         {lodging.price
           ? <Rate><small>Desde</small><strong>${formatCop(lodging.price)} COP / noche</strong></Rate>
           : <Rate><small>Fuente: guía SITUR Sotaquirá</small><strong>Tarifa por confirmar</strong></Rate>}
-        <PrimaryButton ref={openRef} type="button" onClick={onOpen} aria-describedby={`ficha-${lodging.id}`}><HomeHeart />Conocer alojamiento<ArrowRight /></PrimaryButton>
+        <PrimaryButton ref={openRef} type="button" onClick={onOpen} onPointerEnter={onPrefetch} onFocus={onPrefetch} aria-haspopup="dialog" aria-describedby={`ficha-${lodging.id}`}><HomeHeart />Conocer alojamiento<ArrowRight /></PrimaryButton>
       </Footer>
     </Card>
   );

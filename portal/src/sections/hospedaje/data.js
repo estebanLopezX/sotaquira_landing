@@ -1,4 +1,5 @@
 import { asset } from '@/lib/asset';
+import { gallery } from '@/components/place/gallery';
 
 /**
  * ALOJAMIENTOS (datos editables). Agregue o quite objetos libremente: el carrusel,
@@ -15,6 +16,74 @@ import { asset } from '@/lib/asset';
  * `image`: foto de la tarjeta. `backdrop`: foto grande del fondo de la sección (si falta, se usa `image`).
  * `position` / `backdropPosition`: encuadre (object-position) de cada una.
  */
+/**
+ * FICHA DE DETALLE de cada alojamiento («Conocer alojamiento» o una tarjeta de «Ver todos»).
+ * - `description`: texto de la guía SITUR (corregido solo en ortografía).
+ * - `gallery`: fotos del establecimiento en la guía SITUR (public/img/fichas/<id>/, ver scripts/fichas-imagenes.py).
+ * - `phone` / `contactName`: solo si la guía los trae. `booking`: URL de un canal de reserva VERIFICADO
+ *   (muestra «Reservar»); sin él, con teléfono se muestra «Consultar disponibilidad».
+ * - `coords`: { lat, lng } verificadas en sitio; con ellas la ficha carga el mapa y el trayecto desde la plaza.
+ *   Mientras falten, se muestra «Ubicación exacta por confirmar» y una búsqueda por nombre en Google Maps.
+ */
+const FICHAS = {
+  hosteria: {
+    description: 'La Hostería Sutaquirá combina servicio de restaurante y alojamiento: una opción cómoda para pasar la noche y explorar el encanto de Sotaquirá durante varios días. En sus instalaciones funciona Quesos Kilo Alimentos, empresa que se destaca en la región por su tradicional queso Paipa D.O. Es un lugar para eventos especiales, y sus instalaciones permiten ver el majestuoso valle de Sotaquirá.',
+    gallery: gallery('hosteria', [
+      { alt: 'Fachada blanca de la Hostería Sutaquirá con balcones de madera' },
+      { alt: 'Salón de la hostería con mesas largas preparadas para un evento' },
+      { alt: 'Quesos Paipa en maduración en los estantes de Quesos Kilo Alimentos' },
+    ]),
+  },
+  sotairaes: {
+    description: 'La Posada Rural Sotairaes, ubicada a pocas cuadras del parque principal del Poblado del Soberano, ofrece experiencias de alojamiento y descanso, paisajismo, masajes, jacuzzi y sauna, en conexión con la historia y la naturaleza de Sotaquirá. Su nombre, inspirado en los indígenas sotairaes, evoca una inmersión en las raíces del municipio.',
+    gallery: gallery('sotairaes', [
+      { alt: 'Fachada de la Posada Rural Sotairaes con balcón y flores' },
+      { alt: 'Corredor de madera de la posada con vista a las montañas' },
+    ]),
+  },
+  macani: {
+    description: 'Macani Finca Eco-glam ofrece el Taller Gastronómico del Queso Paipa, una experiencia culinaria y cultural alrededor de un producto con Denominación de Origen. Sus espacios son de bioconstrucción y ofrecen talleres de permacultura, actividades al aire libre, yoga, ciclopaseos y guianza turística con alojamiento incluido. Su cocina tradicional también ofrece el taller del indio sotaquireño, que comparte las historias y el legado de la receta de los indígenas sotairaes y la cultura campesina.',
+    phone: '3143860978',
+    gallery: gallery('macani', [
+      { alt: 'Vista aérea de Macani Finca Eco-glam con sus cabañas en la ladera' },
+      { alt: 'Quesos Paipa servidos en una terraza con vista a las montañas' },
+      { alt: 'Taller del queso Paipa: una participante corta queso en la cocina' },
+      { alt: 'Huerta en espiral de permacultura vista desde arriba' },
+      { alt: 'Taller de cocina tradicional con niños y delantales' },
+      { alt: 'Cocinera de Macani con una bandeja de platos típicos' },
+      { alt: 'Olla de cocina tradicional en el fogón' },
+    ]),
+  },
+  'san-diego': {
+    description: 'Villa San Diego ofrece una experiencia «todo en uno» en Sotaquirá, ideal para familias y grupos que buscan comodidad, recreación y un entorno natural. Combina servicios de alojamiento con una amplia variedad de instalaciones para el entretenimiento y el descanso.',
+    gallery: gallery('san-diego', [
+      { alt: 'Vista aérea de Villa San Diego con la casa, la cancha y el estanque' },
+      { alt: 'Piscina de Villa San Diego con la casa al fondo' },
+      { alt: 'Comedor con sillas rojas y una mesa servida' },
+      { alt: 'Trucha frita con patacones y arroz', kind: 'plato' },
+    ]),
+  },
+  hirlanda: {
+    description: 'El Glamping Hirlanda ofrece una experiencia que combina el encanto de la naturaleza con el confort y el lujo: una invitación a conectar con el entorno en un solo lugar, con todas las comodidades.',
+    gallery: gallery('hirlanda', [
+      { alt: 'Domo del Glamping Hirlanda con una mesa en la terraza' },
+      { alt: 'Jacuzzi bajo una carpa con luces y vista al campo' },
+      { alt: 'Fogata frente a las carpas del glamping' },
+      { alt: 'Prado del glamping con vista al valle' },
+    ]),
+  },
+  'la-cabana': {
+    description: 'Las cabañas de Finca La Cabaña están en medio de paisajes andinos, con vistas a valles y montañas, ideales para desconectarse y disfrutar de la paz del campo. Cuentan con áreas verdes privadas, zonas de BBQ, juegos de mesa y fogatas; el senderismo y el ciclomontañismo son algunas de las actividades que ofrece. La administradora, la señora Nelcy, recibe a los visitantes.',
+    phone: '3102731813', contactName: 'Nelcy, administradora',
+    gallery: gallery('la-cabana', [
+      { alt: 'Cabaña de ladrillo con techo a dos aguas y cielo azul' },
+      { alt: 'Altillo de madera de la cabaña con camas' },
+      { alt: 'Kiosco con luces al atardecer' },
+      { alt: 'Mesa al aire libre con vista a las montañas' },
+    ]),
+  },
+};
+
 export const LODGINGS = [
   { id: 'hosteria', featured: true, name: 'Hostería Sutaquirá', type: 'Hostería', location: 'Sotaquirá, Boyacá', price: null,
     summary: 'Restaurante con alojamiento y vista al valle de Sotaquirá; en sus instalaciones funciona Quesos Kilo Alimentos, productora de queso Paipa D.O.',
@@ -46,7 +115,7 @@ export const LODGINGS = [
     amenities: ['fire', 'view', 'nature'],
     image: asset('img/hospedaje/finca-la-cabana.webp'), position: '50% 50%',
     backdrop: asset('img/hospedaje/fondo-finca-la-cabana.webp'), backdropPosition: '50% 50%' },
-].map((l) => ({ href: '#dormir', backdrop: l.image, backdropPosition: l.position, ...l }));
+].map((l) => ({ href: '#dormir', backdrop: l.image, backdropPosition: l.position, ...l, ...FICHAS[l.id] }));
 
 /** Alojamientos del carrusel: los destacados, hasta cuatro. */
 export const FEATURED_LODGINGS = LODGINGS.filter((l) => l.featured).slice(0, 4);

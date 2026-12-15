@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useRef, useState } from 'react';
 import { LODGINGS, FEATURED_LODGINGS, STAY_STEP_SVH, formatCop, priceLabel } from './data';
 import { AMENITIES } from './components/amenities';
 import { useStepScroll } from '@/components/ring/useStepScroll';
@@ -10,8 +10,12 @@ import RingCarousel from '@/components/ring/RingCarousel';
 import ScrollRail from '@/components/ring/ScrollRail';
 import SceneLayers from '@/components/ring/SceneLayers';
 import PlaceDirectory, { SeeAllButton, SeeAllIcon } from '@/components/directory/PlaceDirectory';
-import { Building, Pin } from '@/components/ui/Icons';
+import { Building } from '@/components/ui/Icons';
 import { focusWhenShown, Section, Stage, AllRow, DirectoryArea, Intro, Title, Line, More, Sub, Note, useRingIntro } from '@/components/ring/RingLayout';
+
+/* La ficha de detalle (galería, servicios, ubicación) se descarga solo cuando se va a abrir. */
+const loadSheet = () => import('./sheet');
+const LodgingSheet = lazy(loadSheet);
 
 const RING_LABELS = { list: 'Alojamientos disponibles', prev: 'Alojamiento anterior', next: 'Alojamiento siguiente', pager: 'Paginación de alojamientos' };
 
@@ -24,21 +28,6 @@ const PLACES = LODGINGS.map((l) => ({
   ].filter(Boolean),
 }));
 
-function LodgingDetail({ raw: l }) {
-  return (
-    <>
-      {l.location && <p style={{ display: 'flex', alignItems: 'center', gap: '.4rem', fontSize: '.92rem' }}><Pin size={16} />{l.location}</p>}
-      {l.summary && <p className="desc">{l.summary}</p>}
-      {l.amenities?.length > 0 && (
-        <ul className="chips" aria-label="Servicios">
-          {l.amenities.filter((k) => AMENITIES[k]).map((k) => <li key={k}>{AMENITIES[k].icon}{AMENITIES[k].label}</li>)}
-        </ul>
-      )}
-      <p className="note">Fuente: guía SITUR Sotaquirá · Tarifa por confirmar con el alojamiento.</p>
-    </>
-  );
-}
-
 export default function StayHero() {
   const sectionRef = useRef(null);
   const itemsRef = useRef([]);
@@ -47,14 +36,14 @@ export default function StayHero() {
   const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
   const [list, setList] = useState(false);
-  const [preview, setPreview] = useState(null);
-  const [initial, setInitial] = useState(null);
+  const [sheet, setSheet] = useState(null);
   const saved = useRef(0);
   const allBtn = useRef(null);
   const openBtn = useRef(null);
   const opener = useRef(null);
+  const sheetOpener = useRef(null);
   const n = FEATURED_LODGINGS.length;
-  const bgIndex = Math.max(0, LODGINGS.findIndex((l) => l.id === ((list && preview) || FEATURED_LODGINGS[active].id)));
+  const bgIndex = Math.max(0, LODGINGS.findIndex((l) => l.id === (sheet || FEATURED_LODGINGS[active].id)));
 
   const { moveTo } = useRibbon({ count: n, itemsRef, containerRef: listRef, onChange: setActive, reduced });
   const { scrollToIndex } = useStepScroll({ sectionRef, count: n, onIndex: (i) => { if (!lock.current) moveTo(i); } });
@@ -68,8 +57,12 @@ export default function StayHero() {
     setTimeout(unlock, 2400); // seguro si el usuario interrumpe el desplazamiento
   }, [moveTo, scrollToIndex]);
 
-  // Principal: ficha del alojamiento que se muestra. Secundaria: listado completo. Ambas dentro de la sección.
-  const openPanel = (id, from) => { saved.current = active; opener.current = from; setInitial(id); setList(true); };
+  // Secundaria: listado completo dentro de la sección.
+  const openPanel = (from) => { saved.current = active; opener.current = from; setList(true); };
+  // Principal (y cada tarjeta del listado): ficha de detalle encima de todo. Al cerrarla, el foco vuelve a quien la abrió
+  // y el carrusel o el listado siguen donde estaban.
+  const openSheet = (id, el) => { sheetOpener.current = el; setSheet(id); };
+  const closeSheet = useCallback(() => { setSheet(null); focusWhenShown(() => sheetOpener.current); }, []);
   // «Volver al recorrido»: conserva la tarjeta que se estaba viendo y devuelve el foco al botón que abrió el panel.
   const closeList = useCallback(() => {
     setList(false);
@@ -96,17 +89,17 @@ export default function StayHero() {
           <DirectoryArea>
             <PlaceDirectory
               id="dormir-todos" kicker={`Guía SITUR Sotaquirá · ${PLACES.length} alojamientos`} title="Todos los alojamientos"
-              items={PLACES} renderDetail={LodgingDetail} onClose={closeList} onPreview={setPreview} initialId={initial}
+              items={PLACES} onOpenItem={(x, el) => openSheet(x.id, el)} onClose={closeList}
             />
           </DirectoryArea>
         ) : (
           <StayDetail key={FEATURED_LODGINGS[active].id} lodging={FEATURED_LODGINGS[active]}
-            openRef={openBtn} onOpen={() => openPanel(FEATURED_LODGINGS[active].id, openBtn)} />
+            openRef={openBtn} onOpen={() => openSheet(FEATURED_LODGINGS[active].id, openBtn.current)} onPrefetch={loadSheet} />
         )}
         {/* El anillo sigue montado (oculto) mientras se ve el listado: conserva su giro y sus medidas. */}
         <div style={{ display: list ? 'none' : 'contents' }}>
           <AllRow>
-            <SeeAllButton ref={allBtn} type="button" onClick={() => openPanel(null, allBtn)}><SeeAllIcon size={18} />Ver todos los alojamientos</SeeAllButton>
+            <SeeAllButton ref={allBtn} type="button" onClick={() => openPanel(allBtn)}><SeeAllIcon size={18} />Ver todos los alojamientos</SeeAllButton>
           </AllRow>
           <RingCarousel items={FEATURED_LODGINGS} active={active} onSelect={select} itemsRef={itemsRef} containerRef={listRef}
             describe={(l) => `${l.name}, ${l.type}, ${priceLabel(l)}`} labels={RING_LABELS}
@@ -114,6 +107,11 @@ export default function StayHero() {
         </div>
         <ScrollRail sectionRef={sectionRef} />
       </Stage>
+      {sheet && (
+        <Suspense fallback={null}>
+          <LodgingSheet lodging={LODGINGS.find((l) => l.id === sheet)} onClose={closeSheet} />
+        </Suspense>
+      )}
     </Section>
   );
 }
