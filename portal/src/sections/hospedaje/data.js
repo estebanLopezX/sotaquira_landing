@@ -1,5 +1,5 @@
 import { asset } from '@/lib/asset';
-import { gallery } from '@/components/place/gallery';
+import { gallery } from '@/components/place/placeLinks';
 
 /**
  * ALOJAMIENTOS (datos editables). Agregue o quite objetos libremente: el carrusel,

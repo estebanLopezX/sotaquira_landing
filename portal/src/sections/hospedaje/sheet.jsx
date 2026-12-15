@@ -1,6 +1,6 @@
 import PlaceSheet from '@/components/place/PlaceSheet';
 import LocationBlock from '@/components/place/LocationBlock';
-import { formatPhone, mapsSearchHref, telHref } from '@/components/place/gallery';
+import { formatPhone, mapsSearchHref, telHref } from '@/components/place/placeLinks';
 import { CalendarCheck, Phone, Route, Tag, User } from '@/components/ui/Icons';
 import { AMENITIES } from './components/amenities';
 import { formatCop } from './data';
