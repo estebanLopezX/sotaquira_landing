@@ -88,7 +88,9 @@ export const RESTAURANTS = [
 
 /** Lugares del recorrido (carrusel): los marcados como destacados, hasta cuatro. */
 export const FEATURED = RESTAURANTS.filter((r) => r.featured).slice(0, 4);
-/** Alto de la sección (lo usa config/sections.js para reservar su espacio antes de montarla). */
-export const GASTRO_RESERVE = `${100 + (FEATURED.length - 1) * 70}svh`;
+/** Tramo de scroll por restaurante y alto de la sección (lo usa config/sections.js para reservar su espacio).
+ *  Igual que Dónde dormir: el mismo carrusel en anillo. */
+export const GASTRO_STEP_SVH = 45;
+export const GASTRO_RESERVE = `${100 + FEATURED.length * GASTRO_STEP_SVH}svh`;
 
 export const PRICE_LABEL = ['Precios por confirmar', 'Económico', 'Moderado', 'Especial'];

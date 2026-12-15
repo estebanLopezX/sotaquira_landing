@@ -9,7 +9,7 @@ gsap.registerPlugin(ScrollTrigger);
  * El scroll vertical de la página mueve el carrusel horizontal: el progreso se discretiza
  * en `count` tramos iguales y `onIndex` se llama solo cuando cambia el tramo.
  */
-export function useStayScroll({ sectionRef, count, onIndex }) {
+export function useStepScroll({ sectionRef, count, onIndex }) {
   const trigger = useRef(null);
   const cb = useRef(onIndex);
   cb.current = onIndex;
