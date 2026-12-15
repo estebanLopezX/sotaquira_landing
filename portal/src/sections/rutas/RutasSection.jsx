@@ -23,13 +23,15 @@ const Inner = styled.div`
   grid-template-areas: 'title' 'cards' 'map' 'tracks';
   ${mq.desktop} {
     /* Sin el sendero decorativo, las tarjetas suben justo debajo del encabezado y del mapa. */
-    grid-template-columns: minmax(0, 1fr) minmax(0, 600px); grid-template-areas: 'title map' 'cards cards' 'tracks tracks';
+    grid-template-columns: minmax(0, 1fr) clamp(440px, 42vw, 600px); grid-template-areas: 'title map' 'cards cards' 'tracks tracks';
     gap: 1.6rem 3rem; padding-top: 1rem; padding-bottom: 2.4rem;
   }
 `;
 const Title = styled.div`
   grid-area: title; position: relative;
   h2 { ${({ theme }) => posterType(theme, { onPhoto: true })} font-size: clamp(2.7rem, 7.4vw, 5.6rem); }
+  /* Junto al mapa la columna del título es más angosta: la letra se ajusta para que «HUELLAS» no pase debajo del mapa. */
+  ${mq.desktop} { h2 { font-size: clamp(2.7rem, 4.6vw, 5.6rem); } }
   p { margin-top: .6rem; font-size: clamp(1rem, 1.6vw, 1.2rem); color: rgb(246 247 244 / .9); text-shadow: 0 2px 12px rgb(0 0 0 / .5); }
 `;
 const MapArea = styled.div`
