@@ -22,7 +22,8 @@ const Panel = styled.section`
 `;
 const MapBox = styled.div`
   position: relative; border-radius: 12px; overflow: hidden; border: 1px solid rgb(201 162 39 / .4);
-  .map { height: clamp(210px, 52vw, 260px); }
+  /* position: relative por defecto: si la página se abrió ancha y luego se estrecha, las capas de Leaflet no se salen. */
+  .map { position: relative; height: clamp(210px, 52vw, 260px); }
   /* En tableta y escritorio el mapa ocupa todo el alto de la columna de la lista. */
   ${mq.tablet} { align-self: stretch; min-height: 260px; .map { position: absolute; inset: 0; height: auto; } }
   ${({ theme }) => leafletSkin(theme)}
@@ -36,6 +37,8 @@ const MapBox = styled.div`
   /* Recorrido sin GPX: el mapa oficial de la fuente ocupa el lugar del mapa general. */
   &.embed .map, &.embed > svg { display: none; }
   &.embed { border: 0; border-radius: 12px; }
+  /* El mapa oficial necesita ancho: ocupa toda la tarjeta y la lista pasa debajo, en dos columnas. */
+  ${mq.tablet} { &.embed { grid-column: 1 / -1; } }
   .fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; font-size: .8rem; color: ${({ theme }) => theme.color.mist}; }
 `;
 /* Brújula de la tarjeta: el norte siempre arriba (el mapa no rota). */
@@ -45,6 +48,7 @@ const Compass = styled.svg`
 `;
 const Side = styled.div`
   display: grid; gap: .7rem; align-content: start;
+  ${mq.tablet} { &.wide { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 1.2rem; } }
   h3 { font: 700 .66rem ${({ theme }) => theme.font.sans}; letter-spacing: .12em; text-transform: uppercase; color: ${({ theme }) => theme.color.goldLt}; margin-bottom: .25rem; }
   ol, ul { display: grid; gap: .1rem; }
   button.item {
@@ -268,7 +272,7 @@ export default function SiteMap({ route, place, onPlace, track, onTrack, onOpenT
         )}
       </MapBox>
 
-      <Side>
+      <Side className={showEmbed ? 'wide' : undefined}>
         <div>
           <h3 id="lugares-titulo">Lugares</h3>
           <ol aria-labelledby="lugares-titulo">

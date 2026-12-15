@@ -83,13 +83,13 @@ export default function RutasSection() {
 
   const onOpen = (id, el) => { opener.current = el; setOpen(id); };
   const onClose = () => { setOpen(null); opener.current?.focus({ preventScroll: true }); };
-  const onOpenTrack = useCallback((id, el) => { opener.current = el; setTrack(id); setOpenTrack(id); }, []);
+  const onOpenTrack = useCallback((id, el) => { opener.current = el; setTrack(id); setPlace(null); setPinned(null); setOpenTrack(id); }, []);
   const onCloseTrack = () => { setOpenTrack(null); opener.current?.focus({ preventScroll: true }); };
   // Elegir un lugar quita el recorrido elegido y al revés: el panel del mapa muestra una sola cosa a la vez.
   const onPlace = useCallback((id) => { setPlace(id); setPinned(null); if (id) setTrack(null); }, []);
-  const onTrack = useCallback((id) => { setTrack(id); if (id) setPlace(null); }, []);
+  const onTrack = useCallback((id) => { setTrack(id); if (id) { setPlace(null); setPinned(null); } }, []);
   const showOnMap = (id) => {
-    setPinned(id); setPlace(null);
+    setPinned(id); setPlace(null); setTrack(null); // el mapa general vuelve a verse con la ruta temática
     const m = document.getElementById('mapa');
     if (m) {
       // Centrar el mapa, sin dejar que su parte de arriba quede bajo la barra y sin subir antes del inicio de Rutas
