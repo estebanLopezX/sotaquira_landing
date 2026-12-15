@@ -1,5 +1,6 @@
 import { asset } from '@/lib/asset';
 import { gallery } from '@/components/place/placeLinks';
+import { FOTOS_PRUEBA, fp, galeriaPrueba } from '@/lib/fotosPrueba';
 
 /**
  * ALOJAMIENTOS (datos editables). Agregue o quite objetos libremente: el carrusel,
@@ -84,6 +85,37 @@ const FICHAS = {
   },
 };
 
+/**
+ * FOTOS DE PRUEBA (Unsplash; no son de los establecimientos). Se aplican encima de los datos reales
+ * solo si FOTOS_PRUEBA está activo (ver lib/fotosPrueba.js). Fuentes y licencias: FOTOS-PRUEBA.md.
+ */
+const PRUEBA = {
+  hosteria: { image: 'al-casa-portal', backdrop: 'al-calle-blanca', gallery: [
+    ['al-casa-portal', 'Casa colonial blanca con corredor y macetas'], ['al-salon-madera', 'Salón con paredes de madera y mesas'], ['al-quesos-mesa', 'Quesos madurados sobre una mesa de madera'],
+  ] },
+  sotairaes: { image: 'al-puerta-madera', backdrop: 'al-quebrada', gallery: [
+    ['al-puerta-madera', 'Fachada blanca con puerta y ventana de madera'], ['al-tina-madera', 'Tina caliente de madera en el jardín'], ['al-quebrada', 'Quebrada entre casas blancas con vista a la montaña'],
+  ] },
+  macani: { image: 'al-casa-ladera', backdrop: 'al-valle-niebla', gallery: [
+    ['al-casa-ladera', 'Casa campesina en una ladera verde'], ['al-tabla-quesos', 'Tabla de quesos servida en una mesa'], ['al-quesos-pan', 'Quesos, pan y frutas', 'plato'],
+    ['al-montanas-casas', 'Montañas verdes con casas dispersas'], ['al-hamaca', 'Hamaca junto a una ventana en una cabaña de madera'], ['al-cama-vista', 'Habitación en A con vista al campo'], ['al-cuarto-rustico', 'Cuarto rústico de madera'],
+  ] },
+  'san-diego': { image: 'al-piscina-aerea', backdrop: 'al-piscina-colinas', gallery: [
+    ['al-piscina-colinas', 'Casa campestre con piscina entre colinas'], ['al-piscina-casa', 'Piscina frente a una casa antigua'], ['al-comedor', 'Comedor de madera con la mesa servida'], ['al-pescado-papas', 'Pescado al horno con papas y tomates', 'plato'],
+  ] },
+  hirlanda: { image: 'al-domo-bosque', backdrop: 'al-domo-ladera', gallery: [
+    ['al-domo-ladera', 'Domo blanco en una ladera con vista a las montañas'], ['al-burbuja-jacuzzi', 'Habitación burbuja con jacuzzi en la terraza'], ['al-fogata', 'Fogata bajo las estrellas'], ['al-domo-cama', 'Cama dentro del domo con vista al paisaje'],
+  ] },
+  'la-cabana': { image: 'al-cabana-noche', backdrop: 'al-chimenea', gallery: [
+    ['al-cabana-noche', 'Cabaña iluminada de noche entre pinos'], ['al-cabana-ventanal', 'Ventanal con vista a las cabañas al atardecer'], ['al-chimenea', 'Sala con chimenea y vigas de madera'], ['al-carpas-estrellas', 'Carpas bajo el cielo estrellado'],
+  ] },
+};
+const conPrueba = (l) => {
+  const p = FOTOS_PRUEBA && PRUEBA[l.id];
+  if (!p) return l;
+  return { ...l, image: fp(p.image), position: '50% 50%', backdrop: fp(p.backdrop), backdropPosition: '50% 50%', gallery: galeriaPrueba(p.gallery) };
+};
+
 export const LODGINGS = [
   { id: 'hosteria', featured: true, name: 'Hostería Sutaquirá', type: 'Hostería', location: 'Sotaquirá, Boyacá', price: null,
     summary: 'Restaurante con alojamiento y vista al valle de Sotaquirá; en sus instalaciones funciona Quesos Kilo Alimentos, productora de queso Paipa D.O.',
@@ -115,7 +147,7 @@ export const LODGINGS = [
     amenities: ['fire', 'view', 'nature'],
     image: asset('img/hospedaje/finca-la-cabana.webp'), position: '50% 50%',
     backdrop: asset('img/hospedaje/fondo-finca-la-cabana.webp'), backdropPosition: '50% 50%' },
-].map((l) => ({ href: '#dormir', backdrop: l.image, backdropPosition: l.position, ...l, ...FICHAS[l.id] }));
+].map((l) => ({ href: '#dormir', backdrop: l.image, backdropPosition: l.position, ...l, ...FICHAS[l.id] })).map(conPrueba);
 
 /** Alojamientos del carrusel: los destacados, hasta cuatro. */
 export const FEATURED_LODGINGS = LODGINGS.filter((l) => l.featured).slice(0, 4);

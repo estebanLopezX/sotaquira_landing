@@ -23,6 +23,7 @@ import fotoViviana from './assets/foto-viviana.webp';
 import fotoPaulina from './assets/foto-paulina.webp';
 import fotoOrigen from './assets/foto-origen.webp';
 import { gallery } from '@/components/place/placeLinks';
+import { FOTOS_PRUEBA, fp, galeriaPrueba } from '@/lib/fotosPrueba';
 
 /**
  * FICHA DE DETALLE de cada restaurante («Ver restaurante» o una tarjeta de «Ver todos»).
@@ -93,6 +94,44 @@ const FICHAS = {
   },
 };
 
+/**
+ * FOTOS DE PRUEBA (Unsplash; no son de los restaurantes). Se aplican encima de los datos reales
+ * solo si FOTOS_PRUEBA está activo (ver lib/fotosPrueba.js). Fuentes y licencias: FOTOS-PRUEBA.md.
+ */
+const PRUEBA = {
+  naty: { background: 'ga-cafe-rustico', photo: 'ga-tamales', gallery: [
+    ['ga-cafe-rustico', 'Salón rústico con plantas colgantes y lámparas de mimbre'], ['ga-salon-madera', 'Mesas y sillas de madera'],
+    ['ga-tamales', 'Envueltos en hoja amarrados con pita', 'plato'], ['ga-tamales-pan', 'Envueltos con pan y ensalada', 'plato'],
+  ] },
+  colonial: { background: 'ga-salon-madera', photo: 'ga-pescado-pizarra', gallery: [
+    ['ga-arbol-salon', 'Salón con un árbol en el centro'], ['ga-salon-ventanas', 'Salón con ventanales y mesas de madera'],
+    ['ga-pescado-pizarra', 'Pescado frito servido sobre pizarra', 'plato'], ['ga-pescado-parrilla', 'Pescados a la parrilla', 'plato'],
+  ] },
+  casa: { background: 'ga-mesa-platos', photo: 'ga-bandeja', gallery: [
+    ['ga-calle-verde', 'Calle empedrada con casas blancas y verdes'], ['ga-salon-oscuro', 'Comedor con ventanales'],
+    ['ga-bandeja', 'Plato casero con huevo, carne y patacón', 'plato'], ['ga-picada', 'Picada con patacones y papas', 'plato'], ['ga-puerta-azul', 'Puerta antigua de madera azul'],
+  ] },
+  viviana: { background: 'ga-picada-tabla', photo: 'ga-trucha-plato', gallery: [
+    ['ga-ventana-roja', 'Ventana de madera roja en una pared encalada'], ['ga-patio-plantas', 'Comedor con plantas y techo de vidrio'], ['ga-salon-blanco', 'Salón con mesas de madera'],
+    ['ga-trucha-plato', 'Trucha entera con verduras', 'plato'], ['ga-picada-tabla', 'Tabla para compartir con carnes y patacones', 'plato'],
+  ] },
+  paulina: { background: 'ga-salon-claro', photo: 'ga-mesa-mexicana', gallery: [
+    ['ga-calle-blanca', 'Calle de casas blancas con balcones de madera'], ['ga-mesa-sola', 'Mesa de madera junto a una pared de tablas'],
+    ['ga-mesa-mexicana', 'Mesa con varios platos caseros', 'plato'],
+  ] },
+  origen: { background: 'ga-mercado-quesos', photo: 'ga-tabla-queso', gallery: [
+    ['ga-vitrina-quesos', 'Vitrina con quesos artesanales'], ['ga-tienda-quesos', 'Quesos en los estantes de una tienda'], ['ga-quesos-mostrador', 'Mostrador de quesos'],
+    ['ga-tabla-queso', 'Tabla de queso con embutidos y pan', 'plato'], ['al-quesos-mesa', 'Quesos madurados', 'plato'],
+  ] },
+};
+const conPrueba = (r) => {
+  const p = FOTOS_PRUEBA && PRUEBA[r.id];
+  if (!p) return r;
+  const gallery = galeriaPrueba(p.gallery);
+  const foto = gallery.find((g) => g.src === fp(p.photo));
+  return { ...r, background: fp(p.background), photo: fp(p.photo), photoAlt: foto ? foto.alt : r.photoAlt, gallery, dishPhotosNote: undefined };
+};
+
 export const RESTAURANTS = [
   {
     id: 'naty', featured: true,
@@ -154,7 +193,7 @@ export const RESTAURANTS = [
     sector: 'Sotaquirá', hours: null, price: null,
     background: fondoOrigen, photo: fotoOrigen, photoAlt: 'Quesos Paipa apilados con su etiqueta',
   },
-].map((r) => ({ ...r, ...FICHAS[r.id] }));
+].map((r) => ({ ...r, ...FICHAS[r.id] })).map(conPrueba);
 
 /** Lugares del recorrido (carrusel): los marcados como destacados, hasta cuatro. */
 export const FEATURED = RESTAURANTS.filter((r) => r.featured).slice(0, 4);

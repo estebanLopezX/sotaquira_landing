@@ -2,7 +2,8 @@ import { asset } from '@/lib/asset';
 import { EVENTOS_RESERVE } from '@/sections/eventos/layout';
 import { HOSPEDAJE_RESERVE, LODGINGS } from '@/sections/hospedaje/data';
 import fotoColonial from '@/sections/gastronomia/assets/foto-colonial.webp';
-import { GASTRO_RESERVE } from '@/sections/gastronomia/data';
+import { GASTRO_RESERVE, RESTAURANTS } from '@/sections/gastronomia/data';
+import { FOTOS_PRUEBA, fp } from '@/lib/fotosPrueba';
 
 /**
  * Registro único de las secciones de la página, en orden.
@@ -20,7 +21,7 @@ export const SECTIONS = [
   },
   {
     id: 'eventos', label: 'Eventos', number: '02', reserve: EVENTOS_RESERVE,
-    title: 'Lo que está pasando', preview: asset('img/eventos/torrentismo.webp'),
+    title: 'Lo que está pasando', preview: FOTOS_PRUEBA ? fp('ev-torrentismo') : asset('img/eventos/torrentismo.webp'),
     load: () => import('@/sections/eventos/EventosSection'),
   },
   {
@@ -30,7 +31,7 @@ export const SECTIONS = [
   },
   {
     id: 'gastronomia', label: 'Gastronomía', number: '04', reserve: GASTRO_RESERVE,
-    title: 'Sabores que cuentan nuestra historia', preview: fotoColonial,
+    title: 'Sabores que cuentan nuestra historia', preview: FOTOS_PRUEBA ? RESTAURANTS.find((r) => r.id === 'colonial').photo : fotoColonial,
     load: () => import('@/sections/gastronomia/GastronomiaSection'),
   },
   {

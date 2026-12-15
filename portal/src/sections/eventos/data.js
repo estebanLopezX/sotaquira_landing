@@ -12,8 +12,12 @@
  */
 import { asset } from '@/lib/asset';
 import { MONTH_COUNT } from './layout';
+import { FOTOS_PRUEBA, fp } from '@/lib/fotosPrueba';
 
-const P = (src, alt, position = '50% 50%') => ({ src: asset(`img/eventos/${src}.webp`), alt, position });
+// Con FOTOS_PRUEBA activas, cada foto se cambia por su equivalente de prueba en alta resolución (ver lib/fotosPrueba.js).
+const P = (src, alt, position = '50% 50%') => (FOTOS_PRUEBA
+  ? { src: fp(`ev-${src}`), alt, position: '50% 50%' }
+  : { src: asset(`img/eventos/${src}.webp`), alt, position });
 
 export const NO_AGENDA = 'Agenda por publicar';
 export const NO_DATE = 'Fecha por confirmar';
@@ -34,7 +38,8 @@ const AGENDA = {
   agosto: {
     name: 'Festival de la Cultura Campesina', date: null,
     description: 'Un encuentro para celebrar la cultura campesina de Sotaquirá.', href: '#eventos',
-    photos: [P('colinas-atardecer', 'Colinas al atardecer', '50% 55%'), P('montanas', 'Montañas de Sotaquirá', '50% 40%'), P('danzantes', 'Trajes tradicionales', '70% 50%')],
+    photos: [P('colinas-atardecer', 'Colinas al atardecer', '50% 55%'), P('montanas', 'Montañas de Sotaquirá', '50% 40%'), P('danzantes', 'Trajes tradicionales', '70% 50%'),
+      ...(FOTOS_PRUEBA ? [P('musicos', 'Músicos de festival')] : [])],
   },
 };
 

@@ -3,6 +3,7 @@ import LocationBlock from '@/components/place/LocationBlock';
 import { formatPhone, mapsSearchHref, telHref } from '@/components/place/placeLinks';
 import { Clock, Phone, Pot, Route, Tag, Leaf } from '@/components/ui/Icons';
 import { PRICE_LABEL } from './data';
+import { FOTOS_PRUEBA } from '@/lib/fotosPrueba';
 
 const PENDING = 'Por confirmar';
 const where = (r) => (r.sector === 'Sotaquirá' ? 'Sotaquirá, Boyacá' : `${r.sector}, Sotaquirá`);
@@ -27,7 +28,9 @@ export function toRestaurantPlace(r) {
     primary,
     secondary: primary === maps ? null : maps,
     actionNote: r.phone ? null : 'La guía SITUR no trae teléfono de este restaurante: contacto por confirmar.',
-    source: 'Información y fotos: guía SITUR Sotaquirá turística y cultural.',
+    source: FOTOS_PRUEBA
+      ? 'Información: guía SITUR Sotaquirá turística y cultural. Fotos de prueba (Unsplash): no corresponden a este lugar.'
+      : 'Información y fotos: guía SITUR Sotaquirá turística y cultural.',
     blocks: [
       {
         id: 'probar', title: 'Qué probar', body: (

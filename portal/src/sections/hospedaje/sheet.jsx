@@ -4,6 +4,7 @@ import { formatPhone, mapsSearchHref, telHref } from '@/components/place/placeLi
 import { CalendarCheck, Phone, Route, Tag, User } from '@/components/ui/Icons';
 import { AMENITIES } from './components/amenities';
 import { formatCop } from './data';
+import { FOTOS_PRUEBA } from '@/lib/fotosPrueba';
 
 const PENDING = 'Por confirmar';
 
@@ -32,7 +33,9 @@ export function toLodgingPlace(l) {
     actionNote: l.booking ? null : l.phone
       ? 'Teléfono tomado de la guía SITUR. Aún no hay un canal de reserva en línea verificado.'
       : 'La guía SITUR no trae teléfono ni canal de reserva de este alojamiento: por confirmar.',
-    source: 'Información y fotos: guía SITUR Sotaquirá turística y cultural.',
+    source: FOTOS_PRUEBA
+      ? 'Información: guía SITUR Sotaquirá turística y cultural. Fotos de prueba (Unsplash): no corresponden a este lugar.'
+      : 'Información y fotos: guía SITUR Sotaquirá turística y cultural.',
     blocks: [
       { id: 'descripcion', title: 'Descripción', body: <p>{l.description || l.summary}</p> },
       {

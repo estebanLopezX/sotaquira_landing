@@ -8,6 +8,7 @@ import { setNavTone } from '@/lib/navTone';
 import { mq, posterType } from '@/styles/theme';
 import Trail from './Trail';
 import DigitRoll from './DigitRoll';
+import { imgResp } from '@/lib/fotosPrueba';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -159,7 +160,7 @@ export default function RouteTransition({ from, to, sections }) {
           <>
             <Frame data-frame />
             <Card data-card>
-              <img src={to.preview} alt="" loading="lazy" decoding="async" />
+              <img src={to.preview} {...imgResp(to.preview, '(max-width: 700px) 80vw, 520px')} alt="" loading="lazy" decoding="async" />
               <CardText data-card-text>
                 <small>Parada {to.number}</small>
                 <strong>{to.label}</strong>

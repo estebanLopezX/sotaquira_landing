@@ -3,6 +3,7 @@ import styled from '@emotion/styled';
 import { RADIUS } from './useRibbon';
 import { ChevronLeft, ChevronRight } from '@/components/ui/Icons';
 import { mq } from '@/styles/theme';
+import { imgResp } from '@/lib/fotosPrueba';
 
 const Wrap = styled.div`
   grid-area: ribbon; position: relative; min-width: 0; display: grid; justify-items: center; gap: clamp(.3rem, 1.2svh, .7rem);
@@ -87,7 +88,7 @@ export default function RingCarousel({ items, active, onSelect, itemsRef, contai
               <Card type="button" active={i === active} aria-current={i === active ? 'true' : undefined}
                 aria-label={describe(l)} data-card
                 onClick={() => { if (!drag.current.moved && i !== active) onSelect(i); drag.current.moved = false; }}>
-                <img src={l.image} alt="" loading="eager" decoding="async" draggable="false" style={{ objectPosition: l.position }} />
+                <img src={l.image} {...imgResp(l.image, '(max-width: 700px) 72vw, 440px')} alt="" loading="eager" decoding="async" draggable="false" style={{ objectPosition: l.position }} />
                 <Text><strong>{l.cardName || l.name}</strong>{caption(l)}</Text>
                 <Dim aria-hidden="true" />
               </Card>
