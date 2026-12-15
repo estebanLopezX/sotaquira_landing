@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import styled from '@emotion/styled';
 import { mq } from '@/styles/theme';
+import { useModalScrollLock } from './useModalScrollLock';
 import { Backpack, Clock, Close, Gauge, Pin, Route } from '@/components/ui/Icons';
 import { GoldButton } from '@/components/ui/GoldButton';
 
@@ -49,6 +50,7 @@ const Body = styled.div`
 
 export default function RouteDialog({ route: r, onClose, onShowOnMap }) {
   const ref = useRef(null);
+  useModalScrollLock(Boolean(r));
   useEffect(() => {
     const d = ref.current;
     if (r && d && !d.open) d.showModal();
@@ -57,7 +59,7 @@ export default function RouteDialog({ route: r, onClose, onShowOnMap }) {
   const close = () => ref.current.close();
 
   return (
-    <Dialog ref={ref} aria-labelledby="ruta-titulo" aria-describedby="ruta-intro" onClose={onClose}
+    <Dialog ref={ref} data-lenis-prevent aria-labelledby="ruta-titulo" aria-describedby="ruta-intro" onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && close()}>
       <Media>
         <img src={r.img.lg} srcSet={`${r.img.sm} 480w, ${r.img.lg} 960w`} sizes="(min-width: 700px) 680px, 100vw" alt={`Foto ilustrativa: ${r.img.alt}`} />
