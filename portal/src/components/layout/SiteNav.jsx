@@ -16,6 +16,11 @@ const Bar = styled.header`
   transition: color .45s ${({ theme }) => theme.ease};
   > * { pointer-events: auto; }
   html[data-nav-tone='dark'] & { color: ${({ theme }) => theme.color.ink}; }
+  /* Sobre contenido que se desplaza por debajo (p. ej. el mapa de Rutas), la barra toma fondo para no mezclarse. */
+  &::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s;
+    background: linear-gradient(180deg, rgb(14 24 22 / .94), rgb(14 24 22 / .86)); box-shadow: 0 8px 24px rgb(0 0 0 / .3); }
+  html[data-nav-solid] &::before { opacity: 1; }
+  html[data-nav-solid][data-nav-tone='dark'] &::before { opacity: 0; }
 `;
 const Brand = styled.a`
   margin-right: auto; display: flex; align-items: center; gap: .6rem; color: inherit; text-decoration: none;
