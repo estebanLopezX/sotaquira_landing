@@ -3,6 +3,7 @@ import styled from '@emotion/styled';
 import { keyframes } from '@emotion/react';
 import { mq } from '@/styles/theme';
 import { ChevronLeft, ChevronRight, Grid } from '@/components/ui/Icons';
+import { imgResp } from '@/lib/fotosPrueba';
 
 /*
  * «Ver todos»: listado completo de una sección (restaurantes o alojamientos) dentro de la misma sección.
@@ -125,7 +126,7 @@ export default function PlaceDirectory({ id, kicker, title, items, onOpenItem, o
             <li key={x.id}>
               <Item type="button" ref={(el) => { btns.current[x.id] = el; }} onClick={(e) => onOpenItem(x, e.currentTarget)}
                 aria-haspopup="dialog" style={{ animationDelay: `${i * 40}ms` }}>
-                <span className="ph"><img src={x.photo} alt="" style={{ objectPosition: x.position }} decoding="async" /></span>
+                <span className="ph"><img src={x.photo} {...imgResp(x.photo, '(max-width: 700px) 50vw, 360px')} loading="lazy" alt="" style={{ objectPosition: x.position }} decoding="async" /></span>
                 <span className="tx">
                   <strong>{x.name}</strong>
                   {x.facts.length > 0 && (

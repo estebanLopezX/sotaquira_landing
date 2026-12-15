@@ -1,4 +1,5 @@
 import styled from '@emotion/styled';
+import { imgResp } from '@/lib/fotosPrueba';
 
 /**
  * Escena en capas (de atrás hacia adelante): fondo → sombras. El fondo tiene un parallax suave.
@@ -24,7 +25,7 @@ export default function SceneLayers({ items, active, reduced }) {
     <Scene aria-hidden="true">
       <div data-parallax="bg" style={{ position: 'absolute', inset: 0 }}>
         {items.map((l, i) => (
-          <BgImg key={l.id} src={l.backdrop} alt="" decoding="async" data-on={i === active} data-reduced={reduced}
+          <BgImg key={l.id} src={l.backdrop} {...imgResp(l.backdrop)} alt="" decoding="async" data-on={i === active} data-reduced={reduced}
             loading={i === active ? 'eager' : 'lazy'} fetchPriority={i === active ? 'high' : 'low'} style={{ objectPosition: l.backdropPosition }} />
         ))}
       </div>

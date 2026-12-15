@@ -12,6 +12,7 @@ import SceneLayers from '@/components/ring/SceneLayers';
 import PlaceDirectory, { SeeAllButton, SeeAllIcon } from '@/components/directory/PlaceDirectory';
 import { Building } from '@/components/ui/Icons';
 import { focusWhenShown, Section, Stage, AllRow, DirectoryArea, Intro, Title, Line, More, Sub, Note, useRingIntro } from '@/components/ring/RingLayout';
+import { FOTOS_PRUEBA } from '@/lib/fotosPrueba';
 
 /* La ficha de detalle (galería, servicios, ubicación) se descarga solo cuando se va a abrir. */
 const loadSheet = () => import('./sheet');
@@ -83,7 +84,7 @@ export default function StayHero() {
             <Line><span data-mask style={{ display: 'block' }}>un poco <More>más</More></span></Line>
           </Title>
           <Sub data-fade>Descansa rodeado de la tranquilidad de nuestras montañas.</Sub>
-          <Note data-fade>Alojamientos y fotos de la guía SITUR Sotaquirá · tarifas por confirmar</Note>
+          <Note data-fade>{FOTOS_PRUEBA ? 'Alojamientos de la guía SITUR Sotaquirá · fotos de prueba (Unsplash) · tarifas por confirmar' : 'Alojamientos y fotos de la guía SITUR Sotaquirá · tarifas por confirmar'}</Note>
         </Intro>
         {list ? (
           <DirectoryArea>

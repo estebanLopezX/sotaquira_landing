@@ -3,6 +3,7 @@ import styled from '@emotion/styled';
 import { mq } from '@/styles/theme';
 import { ChevronLeft, ChevronRight } from '@/components/ui/Icons';
 import { useSwipe } from './useSwipe';
+import { imgResp } from '@/lib/fotosPrueba';
 
 /*
  * Galería de la ficha: foto principal amplia y fila de miniaturas debajo.
@@ -74,7 +75,7 @@ export default function Gallery({ photos, index, onIndex, onZoom, zoomRef, name 
     <Wrap role="group" aria-roledescription="galería" aria-label={`Fotos de ${name}`} onKeyDown={onKeyDown}>
       <Main {...swipe}>
         <img className="blur" src={photo.thumb} alt="" aria-hidden="true" />
-        <img className="ph" key={photo.src} src={photo.src} alt={photo.alt} decoding="async" fetchpriority={index === 0 ? 'high' : undefined} />
+        <img className="ph" key={photo.src} src={photo.src} {...imgResp(photo.src, '(max-width: 900px) 100vw, 920px')} alt={photo.alt} decoding="async" fetchpriority={index === 0 ? 'high' : undefined} />
         <Zoom ref={zoomRef} type="button" aria-label={`Ampliar foto${n > 1 ? ` ${index + 1} de ${n}` : ''}: ${photo.alt}`}
           onClick={() => { if (moved.current) { moved.current = false; return; } onZoom(); }} />
         {n > 1 && <>

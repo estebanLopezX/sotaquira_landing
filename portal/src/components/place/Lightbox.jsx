@@ -3,6 +3,7 @@ import styled from '@emotion/styled';
 import { keyframes } from '@emotion/react';
 import { ChevronLeft, ChevronRight, Close } from '@/components/ui/Icons';
 import { useSwipe } from './useSwipe';
+import { imgResp } from '@/lib/fotosPrueba';
 
 /*
  * Foto ampliada de la galería: pantalla completa sobre la ficha.
@@ -68,7 +69,7 @@ export default function Lightbox({ photos, index, onIndex, onClose, title }) {
         <Round ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar foto ampliada (Escape)"><Close size={22} /></Round>
       </Top>
       <Figure {...swipe}>
-        <img key={photo.src} src={photo.src} alt={photo.alt} decoding="async" draggable="false" />
+        <img key={photo.src} src={photo.src} {...imgResp(photo.src)} alt={photo.alt} decoding="async" draggable="false" />
         {n > 1 && <>
           <Side type="button" data-dir="prev" onClick={() => go(-1)} aria-label="Foto anterior"><ChevronLeft size={24} /></Side>
           <Side type="button" data-dir="next" onClick={() => go(1)} aria-label="Foto siguiente"><ChevronRight size={24} /></Side>

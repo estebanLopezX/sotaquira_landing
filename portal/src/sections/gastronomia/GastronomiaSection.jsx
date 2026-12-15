@@ -13,6 +13,7 @@ import { focusWhenShown, Section, Stage, AllRow, DirectoryArea, Intro, Title, Li
 import { PrimaryButton } from '@/components/ui/Actions';
 import PlaceDirectory, { SeeAllButton, SeeAllIcon } from '@/components/directory/PlaceDirectory';
 import { ArrowRight, Clock, Pin, Pot, Storefront } from '@/components/ui/Icons';
+import { FOTOS_PRUEBA } from '@/lib/fotosPrueba';
 
 /*
  * Gastronomía con el mismo carrusel en anillo de Dónde dormir (components/ring/): título grande, ficha del
@@ -122,7 +123,7 @@ export default function GastronomiaSection() {
             <Line><span data-mask style={{ display: 'block' }}>nuestra <More>historia</More></span></Line>
           </GastroTitle>
           <Sub data-fade>La cocina de Sotaquirá, en los restaurantes de la guía SITUR.</Sub>
-          <Note data-fade>Restaurantes y fotos de la guía SITUR Sotaquirá · horarios y precios por confirmar</Note>
+          <Note data-fade>{FOTOS_PRUEBA ? 'Restaurantes de la guía SITUR Sotaquirá · fotos de prueba (Unsplash) · horarios y precios por confirmar' : 'Restaurantes y fotos de la guía SITUR Sotaquirá · horarios y precios por confirmar'}</Note>
         </Intro>
         {list ? (
           <DirectoryArea>

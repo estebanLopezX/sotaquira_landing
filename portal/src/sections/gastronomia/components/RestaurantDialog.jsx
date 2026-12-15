@@ -3,6 +3,7 @@ import styled from '@emotion/styled';
 import { Close, Clock, Pin, Pot } from '@/components/ui/Icons';
 import { mq, posterType } from '@/styles/theme';
 import { PRICE_LABEL } from '../data';
+import { FOTOS_PRUEBA, imgResp } from '@/lib/fotosPrueba';
 
 const Dialog = styled.dialog`
   width: min(560px, calc(100vw - 1.5rem)); max-height: calc(100svh - 1.5rem); padding: 0; border: 0; border-radius: 18px;
@@ -37,7 +38,7 @@ export default function RestaurantDialog({ restaurant: r, onClose }) {
   return (
     <Dialog ref={ref} aria-labelledby="dlg-title" onClose={onClose} onClick={(e) => e.target === e.currentTarget && ref.current.close()}>
       <Media>
-        <img src={r.photo} alt={r.photoAlt || r.dish} />
+        <img src={r.photo} {...imgResp(r.photo, '(max-width: 800px) 100vw, 720px')} alt={r.photoAlt || r.dish} />
         <CloseBtn type="button" onClick={() => ref.current.close()} aria-label="Cerrar"><Close size={20} /></CloseBtn>
       </Media>
       <Body>
@@ -50,7 +51,7 @@ export default function RestaurantDialog({ restaurant: r, onClose }) {
           <div><dt><Clock size={18} /><span className="sr-only">Horario</span></dt><dd>{r.hours || 'Horario por confirmar'}</dd></div>
           <div><dt aria-hidden="true">$</dt><dd><span className="sr-only">Precio: </span>{r.price ? `${'$'.repeat(r.price)} ` : ''}<span style={{ opacity: r.price ? .6 : 1 }}>{PRICE_LABEL[r.price || 0]}</span></dd></div>
         </dl>
-        <p className="note">Información y fotos de la guía SITUR Sotaquirá. Horarios y precios por confirmar con el establecimiento.</p>
+        <p className="note">{FOTOS_PRUEBA ? 'Información de la guía SITUR Sotaquirá; fotos de prueba (Unsplash).' : 'Información y fotos de la guía SITUR Sotaquirá.'} Horarios y precios por confirmar con el establecimiento.</p>
       </Body>
     </Dialog>
   );

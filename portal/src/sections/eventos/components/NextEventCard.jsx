@@ -1,5 +1,6 @@
 import styled from '@emotion/styled';
 import { ArrowRight } from '@/components/ui/Icons';
+import { imgResp } from '@/lib/fotosPrueba';
 
 const Card = styled.button`
   display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .4rem 1rem; width: 100%; padding: 1rem 1.25rem; text-align: left; cursor: pointer; text-decoration: none; color: inherit;
@@ -31,7 +32,7 @@ export default function NextEventCard({ next, onGo }) {
       <strong>{next.name}</strong>
       <Meta>
         <Left>
-          <Thumb src={next.photos[0].src} alt="" loading="lazy" style={{ objectPosition: next.photos[0].position }} />
+          <Thumb src={next.photos[0].src} {...imgResp(next.photos[0].src, '200px')} alt="" loading="lazy" style={{ objectPosition: next.photos[0].position }} />
           <Month>{next.month}<em>{next.dateLabel}</em></Month>
         </Left>
         <ArrowRight size={20} />

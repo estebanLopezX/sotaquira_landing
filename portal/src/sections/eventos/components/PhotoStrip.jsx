@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import styled from '@emotion/styled';
 import { ChevronLeft, ChevronRight } from '@/components/ui/Icons';
+import { imgResp } from '@/lib/fotosPrueba';
 
 const Row = styled.div`
   grid-area: thumbs; display: flex; align-items: center; justify-content: center; gap: .55rem;
@@ -40,7 +41,7 @@ export default function PhotoStrip({ photos, activeIdx, onSelect }) {
           const p = photos[idx];
           return (
             <Thumb key={`${p.src}-${idx}`} type="button" active={idx === activeIdx} aria-pressed={idx === activeIdx} aria-label={`Ver foto: ${p.alt}`} onClick={() => onSelect(idx)}>
-              <img src={p.src} alt="" loading="lazy" decoding="async" style={{ objectPosition: p.position }} />
+              <img src={p.src} {...imgResp(p.src, '260px')} alt="" loading="lazy" decoding="async" style={{ objectPosition: p.position }} />
             </Thumb>
           );
         })}

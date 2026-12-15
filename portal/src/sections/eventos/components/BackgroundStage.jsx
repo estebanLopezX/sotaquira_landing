@@ -1,4 +1,5 @@
 import styled from '@emotion/styled';
+import { imgResp } from '@/lib/fotosPrueba';
 
 const Layer = styled.div`position: absolute; inset: 0; z-index: -1; overflow: hidden; background: ${({ theme }) => theme.color.deep};`;
 const Img = styled.img`
@@ -19,7 +20,7 @@ export default function BackgroundStage({ photos, activeSrc }) {
   return (
     <Layer aria-hidden="true">
       {photos.map((p, i) => (
-        <Img key={p.src} src={p.src} alt="" active={p.src === activeSrc} style={{ objectPosition: p.position }}
+        <Img key={p.src} src={p.src} {...imgResp(p.src)} alt="" active={p.src === activeSrc} style={{ objectPosition: p.position }}
           loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
       ))}
       <Shade />
