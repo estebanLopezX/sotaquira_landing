@@ -1,6 +1,6 @@
 import PlaceSheet from '@/components/place/PlaceSheet';
 import LocationBlock from '@/components/place/LocationBlock';
-import { formatPhone, mapsSearchHref, telHref } from '@/components/place/gallery';
+import { formatPhone, mapsSearchHref, telHref } from '@/components/place/placeLinks';
 import { Clock, Phone, Pot, Route, Tag, Leaf } from '@/components/ui/Icons';
 import { PRICE_LABEL } from './data';
 

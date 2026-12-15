@@ -22,7 +22,7 @@ import fotoCasa from './assets/foto-casa.webp';
 import fotoViviana from './assets/foto-viviana.webp';
 import fotoPaulina from './assets/foto-paulina.webp';
 import fotoOrigen from './assets/foto-origen.webp';
-import { gallery } from '@/components/place/gallery';
+import { gallery } from '@/components/place/placeLinks';
 
 /**
  * FICHA DE DETALLE de cada restaurante («Ver restaurante» o una tarjeta de «Ver todos»).

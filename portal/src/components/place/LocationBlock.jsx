@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { ArrowRight, Pin, Route } from '@/components/ui/Icons';
-import { mapsDirectionsHref, mapsSearchHref } from './gallery';
+import { mapsDirectionsHref, mapsSearchHref } from './placeLinks';
 
 /*
  * Bloque «Ubicación» de la ficha.
