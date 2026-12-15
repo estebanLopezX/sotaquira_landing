@@ -51,6 +51,15 @@ vec3 flagPoint(vec2 q, out vec3 n) {
   material.needsUpdate = true;
 }
 
+// Ajustes de luz de los Corceles de la Libertad (v19).
+const HORSE_ENV_GROUND = '#b98466';                       // ladrillo de la plaza al atardecer, visto en el reflejo
+const HORSE_METAL = { body: 0.84, parts: 0.88, env: 1.3 };
+const FILL = { intensity: 42, distance: 9, height: 3.2, shadeBias: 0.8 };
+const _center = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+const _shade = new THREE.Vector3();
+const _side = new THREE.Vector3();
+
 export default class PlazaScene {
   constructor(canvas, { reducedMotion = false, onOverlay } = {}) {
     this.canvas = canvas;
@@ -114,6 +123,11 @@ export default class PlazaScene {
     this.fill = new THREE.DirectionalLight('#a9bde6', 0.8);
     this.rim = new THREE.DirectionalLight('#f4b8a0', 0.55);
     scene.add(this.sun, this.sun.target, this.sky, this.fill, this.fill.target, this.rim, this.rim.target);
+    // Relleno de los Corceles: foco suave y corto que solo alcanza el monumento. Se coloca en el lado
+    // que el sol no toca, pero inclinado hacia la cámara, así que al girar sigue aclarando lo que se ve.
+    this.monumentFill = new THREE.SpotLight('#ffd8b4', 0, 15, 0.42, 1, 1.4);
+    this.monumentFill.castShadow = false;
+    scene.add(this.monumentFill, this.monumentFill.target);
   }
 
   async parse(buffer) {
@@ -131,6 +145,7 @@ export default class PlazaScene {
     const model = gltf.scene;
     const maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     let skyMesh = null;
+    const horseMeshes = [];
     this.scene.add(model);
     model.traverse((node) => {
       if (node.isLight) node.visible = false;
@@ -159,6 +174,7 @@ export default class PlazaScene {
       // La figura alada se separa del atardecer: algo más de relleno del cielo en su bronce.
       if (/(figura|alada)/.test(name) && material?.metalness > 0.5) material.envMapIntensity = 1.45;
       if (node.parent?.userData?.flag) wireFlag(node, node.parent.userData);
+      if (/corcel/.test(name) && material?.metalness > 0.5) horseMeshes.push(node);
     });
     // Reflejos cálidos del atardecer en el bronce: el domo del cielo se prefiltra como mapa de entorno.
     if (skyMesh) {
@@ -173,11 +189,55 @@ export default class PlazaScene {
       envScene.add(ground);
       this.scene.environment = pmrem.fromScene(envScene, 0.02).texture;
       this.scene.environmentIntensity = 0.9;
+      // Los Corceles reflejan su propio entorno: el mismo cielo, pero con el suelo de ladrillo iluminado
+      // de la plaza en lugar del marrón oscuro. Así el costado en sombra del metal refleja algo cálido y
+      // se leen cabeza, torso y patas sin aplanar el brillo del lado del sol.
+      ground.material.color.set(HORSE_ENV_GROUND);
+      this.horseEnv = pmrem.fromScene(envScene, 0.04).texture;
       pmrem.dispose();
     }
+    this.#tuneHorses(horseMeshes);
     // Perspectiva aérea: las montañas lejanas se azulan como en las fotos del valle.
     this.scene.fog = new THREE.Fog('#9fb0c8', 110, 360);
     this.path.build();
+  }
+
+  /*
+   * Metal de los Corceles: las chapas eran metal puro (metalness 1), que no recibe luz difusa y en la
+   * sombra solo refleja el suelo oscuro. Se les da una pequeña parte difusa (pátina) y un mapa de
+   * entorno propio; los materiales se clonan para no tocar la figura alada ni las bancas.
+   */
+  #tuneHorses(meshes) {
+    const box = new THREE.Box3();
+    const tuned = new Map();
+    for (const mesh of meshes) {
+      box.expandByObject(mesh);
+      let material = tuned.get(mesh.material);
+      if (!material) {
+        material = mesh.material.clone();
+        const body = /chapas/i.test(material.name);
+        material.metalness = Math.min(material.metalness, body ? HORSE_METAL.body : HORSE_METAL.parts);
+        if (this.horseEnv) material.envMap = this.horseEnv;
+        material.envMapIntensity = HORSE_METAL.env;
+        tuned.set(mesh.material, material);
+      }
+      mesh.material = material;
+    }
+    this.horseBox = meshes.length ? box : null;
+  }
+
+  /** El relleno se queda entre el lado sin sol y la cámara, siempre por delante del monumento. */
+  #aimMonumentFill() {
+    const { monumentFill: light, horseBox, camera } = this;
+    if (!horseBox) return;
+    const center = horseBox.getCenter(_center);
+    const toCamera = _dir.subVectors(camera.position, center).setY(0).normalize();
+    const shade = _shade.subVectors(center, this.sun.position).setY(0).normalize();
+    const side = _side.copy(shade).multiplyScalar(FILL.shadeBias).add(toCamera).normalize();
+    light.position.copy(center).addScaledVector(side, FILL.distance);
+    light.position.y = center.y + FILL.height;
+    light.target.position.copy(center);
+    light.target.updateMatrixWorld();
   }
 
   #placeSun() {
@@ -287,6 +347,8 @@ export default class PlazaScene {
     this.path.apply(camera, state.smoothP, state.yaw + breathe, state.pitch);
     // El sol de la tarde se calienta al acercarnos al bronce.
     this.sun.intensity = 3.1 + state.smoothP * 0.5;
+    this.monumentFill.intensity = FILL.intensity * (0.85 + state.smoothP * 0.3);
+    this.#aimMonumentFill();
     this.renderer.toneMappingExposure = 1.0 + state.smoothP * 0.08;
     this.onOverlay?.(state.smoothP);
     this.#render();
@@ -308,6 +370,7 @@ export default class PlazaScene {
       }
     });
     this.scene.environment?.dispose();
+    this.horseEnv?.dispose();
     this.renderer.dispose();
   }
 }
