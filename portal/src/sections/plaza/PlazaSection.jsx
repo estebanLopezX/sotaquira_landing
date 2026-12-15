@@ -12,7 +12,7 @@ import { CHAPTERS, RAIL } from './content';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const MODEL_URL = asset('modelo/plaza-sotaquira.glb');
+const MODEL_URL = asset('modelo/plaza-sotaquira.glb?v=19');
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const nextPaint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
