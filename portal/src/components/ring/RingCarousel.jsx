@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import styled from '@emotion/styled';
-import { formatCop, priceLabel } from '../data';
-import { RADIUS } from '../useRibbon';
+import { RADIUS } from './useRibbon';
 import { ChevronLeft, ChevronRight } from '@/components/ui/Icons';
 import { mq } from '@/styles/theme';
 
@@ -28,11 +27,10 @@ const Card = styled.button`
   box-shadow: ${({ active }) => (active ? '0 0 0 4px rgb(201 162 39 / .22), 0 22px 44px rgb(0 0 0 / .55)' : '0 14px 30px rgb(0 0 0 / .45)')};
   transition: border-color .4s, box-shadow .4s;
   img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(8 16 14 / .92) 0%, rgb(8 16 14 / .25) 55%, transparent 100%); }
+  &::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(var(--tint, 8 16 14) / .92) 0%, rgb(var(--tint, 8 16 14) / .25) 55%, transparent 100%); }
 `;
-const Dim = styled.span`position: absolute; inset: 0; z-index: 3; background: rgb(8 16 14); opacity: var(--dim, 0); pointer-events: none;`;
+const Dim = styled.span`position: absolute; inset: 0; z-index: 3; background: rgb(var(--tint, 8 16 14)); opacity: var(--dim, 0); pointer-events: none;`;
 const Text = styled.span`position: absolute; z-index: 2; left: 1rem; right: 1rem; bottom: .85rem; display: grid; gap: .15rem;
-  .ej { justify-self: start; margin-bottom: .2rem; padding: .05rem .45rem; border-radius: 999px; border: 1px dashed rgb(246 247 244 / .7); font-size: .58rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
   strong { font: clamp(.9rem, 1.15vw, 1.05rem)/1.15 ${({ theme }) => theme.font.serif}; font-weight: 400; color: #FFFFFF; text-shadow: 0 1px 2px rgb(0 0 0 / .9), 0 2px 10px rgb(0 0 0 / .8); }
   em { font-style: normal; font-weight: 700; font-size: clamp(.85rem, 1.1vw, 1rem); color: ${({ theme }) => theme.color.goldLt}; }
   em small { font-size: .7em; font-weight: 600; color: #FFFFFF; text-shadow: 0 1px 6px rgb(0 0 0 / .9); }`;
@@ -58,9 +56,15 @@ const Dot = styled.button`display: block; width: ${({ on }) => (on ? '10px' : '7
   position: relative; &::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
   &:focus-visible { outline: 2px solid ${({ theme }) => theme.color.goldLt}; outline-offset: 4px; }`;
 
-export default function LodgingRibbon({ lodgings, active, onSelect, itemsRef, containerRef }) {
+/*
+ * Carrusel en anillo 3D compartido por Dónde dormir y Gastronomía (antes LodgingRibbon de Dónde dormir).
+ * Cada sección pasa sus tarjetas ({ id, name, image, position; cardName opcional: nombre corto en la tarjeta }), el texto inferior de cada tarjeta (`caption`),
+ * la etiqueta accesible (`describe`) y los nombres de los controles (`labels`).
+ * Teclado: flechas izquierda/derecha sobre el anillo. Táctil: deslizar con el dedo. Color de sombras: --tint.
+ */
+export default function RingCarousel({ items, active, onSelect, itemsRef, containerRef, caption, describe, labels }) {
   const drag = useRef({ x: 0, moved: false });
-  const n = lodgings.length;
+  const n = items.length;
   const go = (i) => onSelect(((i % n) + n) % n);
 
   const onPointerDown = (e) => { drag.current = { x: e.clientX, moved: false }; };
@@ -77,32 +81,31 @@ export default function LodgingRibbon({ lodgings, active, onSelect, itemsRef, co
     <Wrap>
       <Stagepoint>
         <Floor aria-hidden="true" />
-        <List ref={containerRef} aria-label="Alojamientos disponibles" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onKeyDown={onKeyDown}>
-          {lodgings.map((l, i) => (
+        <List ref={containerRef} aria-label={labels.list} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onKeyDown={onKeyDown}>
+          {items.map((l, i) => (
             <Item key={l.id} ref={(el) => { itemsRef.current[i] = el; }}>
               <Card type="button" active={i === active} aria-current={i === active ? 'true' : undefined}
-                aria-label={`${l.name}, ${l.type}, ${priceLabel(l)}`} data-card
+                aria-label={describe(l)} data-card
                 onClick={() => { if (!drag.current.moved && i !== active) onSelect(i); drag.current.moved = false; }}>
                 <img src={l.image} alt="" loading="eager" decoding="async" draggable="false" style={{ objectPosition: l.position }} />
-                <Text>{l.sample && <span className="ej">Ejemplo</span>}<strong>{l.name}</strong>
-                  {l.price ? <em>${formatCop(l.price)} <small>COP</small> / noche</em> : <em><small>{l.type}</small></em>}</Text>
+                <Text><strong>{l.cardName || l.name}</strong>{caption(l)}</Text>
                 <Dim aria-hidden="true" />
               </Card>
             </Item>
           ))}
         </List>
         {/* La tira visible mide unas 2,8 tarjetas: las flechas quedan justo afuera de sus extremos. */}
-        <SideArrow type="button" style={{ left: 'max(.8rem, calc(50% - var(--cw) * 1.42 - 60px))' }} onClick={() => go(active - 1)} aria-label="Alojamiento anterior"><ChevronLeft /></SideArrow>
-        <SideArrow type="button" style={{ right: 'max(.8rem, calc(50% - var(--cw) * 1.42 - 60px))' }} onClick={() => go(active + 1)} aria-label="Alojamiento siguiente"><ChevronRight /></SideArrow>
+        <SideArrow type="button" style={{ left: 'max(.8rem, calc(50% - var(--cw) * 1.42 - 60px))' }} onClick={() => go(active - 1)} aria-label={labels.prev}><ChevronLeft /></SideArrow>
+        <SideArrow type="button" style={{ right: 'max(.8rem, calc(50% - var(--cw) * 1.42 - 60px))' }} onClick={() => go(active + 1)} aria-label={labels.next}><ChevronRight /></SideArrow>
       </Stagepoint>
       <Pager>
-      <MobileArrow type="button" onClick={() => go(active - 1)} aria-label="Alojamiento anterior"><ChevronLeft /></MobileArrow>
-      <Dots aria-label="Paginación de alojamientos">
-        {lodgings.map((l, i) => (
+      <MobileArrow type="button" onClick={() => go(active - 1)} aria-label={labels.prev}><ChevronLeft /></MobileArrow>
+      <Dots aria-label={labels.pager}>
+        {items.map((l, i) => (
           <li key={l.id}><Dot type="button" on={i === active} onClick={() => i !== active && onSelect(i)} aria-label={`Ver ${l.name}`} aria-current={i === active ? 'true' : undefined} /></li>
         ))}
       </Dots>
-      <MobileArrow type="button" onClick={() => go(active + 1)} aria-label="Alojamiento siguiente"><ChevronRight /></MobileArrow>
+      <MobileArrow type="button" onClick={() => go(active + 1)} aria-label={labels.next}><ChevronRight /></MobileArrow>
       </Pager>
     </Wrap>
   );
