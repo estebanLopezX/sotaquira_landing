@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import styled from '@emotion/styled';
 import { keyframes } from '@emotion/react';
 import { mq } from '@/styles/theme';
@@ -11,8 +11,9 @@ import { ChevronLeft, ChevronRight, Grid } from '@/components/ui/Icons';
  * - Superficie crema cálida, títulos en el verde del portal, tipografía del portal.
  * - Escritorio: cuadrícula de tres columnas con miniaturas iguales. Móvil: filas cortas (miniatura a la izquierda);
  *   toda la tarjeta o fila es un botón.
- * - Elegir una ficha abre su detalle en el mismo panel; «Volver al listado» recupera la posición y el foco.
- * - Escape: del detalle vuelve al listado; del listado, al recorrido.
+ * - Elegir una tarjeta abre la ficha de detalle del lugar (components/place/PlaceSheet) encima del listado:
+ *   el listado sigue montado debajo, así que al volver conserva su posición y el foco regresa a la tarjeta.
+ * - Escape: del listado vuelve al recorrido.
  * - El cuerpo del panel se desplaza por dentro (data-lenis-prevent: la rueda no mueve la página mientras tanto).
  */
 
@@ -84,75 +85,29 @@ const Item = styled.button`
     .ph { width: 104px; } strong { font-size: 1.1rem; } .facts { font-size: .84rem; }
   }
 `;
-/* Detalle dentro del panel: foto + ficha. */
-const Detail = styled.article`
-  display: grid; gap: 1rem; animation: ${rise} .4s ${({ theme }) => theme.ease} both; ${noMotion}
-  ${mq.tablet} { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(1.2rem, 3vw, 2.4rem); align-items: start; }
-  figure { margin: 0; border-radius: 16px; overflow: hidden; background: ${({ theme }) => theme.color.paperDk}; box-shadow: 0 16px 34px -18px rgb(74 52 38 / .7); }
-  figure img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
-  ${mq.tablet} { figure img { aspect-ratio: 4 / 3; } }
-  .side { display: grid; gap: .75rem; align-content: start; min-width: 0; }
-  p { margin: 0; }
-  .kick { font: 700 .7rem ${({ theme }) => theme.font.sans}; letter-spacing: .14em; text-transform: uppercase; color: ${({ theme }) => theme.color.terracotta}; }
-  h4 { margin: 0; font: 400 clamp(1.45rem, 2.6vw, 2.1rem)/1.1 ${({ theme }) => theme.font.serif}; color: ${({ theme }) => theme.color.bosque}; outline: none; }
-  .desc { font-size: .96rem; line-height: 1.55; color: ${({ theme }) => theme.color.ink}; max-width: 56ch; }
-  dl { display: grid; gap: .5rem; margin: 0; padding: .85rem 1rem; border-radius: 14px; background: ${({ theme }) => theme.color.paper}; }
-  dl div { display: flex; gap: .6rem; align-items: flex-start; font-size: .92rem; }
-  dt { flex: none; color: ${({ theme }) => theme.color.mustardDk}; padding-top: .1rem; }
-  dd { margin: 0; }
-  .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
-  .chips li { display: inline-flex; align-items: center; gap: .35rem; padding: .32rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 500;
-    background: #FFFDF8; border: 1px solid ${({ theme }) => theme.color.paperDk}; }
-  .chips svg { width: 15px; height: 15px; color: ${({ theme }) => theme.color.mustardDk}; }
-  .note { font-size: .8rem; color: ${({ theme }) => theme.color.inkSoft}; border-left: 3px solid ${({ theme }) => theme.color.mustard}; padding-left: .7rem; }
-`;
-const BackLink = styled.button`
-  justify-self: start; display: inline-flex; align-items: center; gap: .3rem; min-height: 40px; padding: .3rem .2rem; margin-bottom: .2rem;
-  border: 0; background: none; cursor: pointer; font: 600 .9rem ${({ theme }) => theme.font.sans}; color: ${({ theme }) => theme.color.bosque};
-  text-decoration: underline; text-decoration-color: ${({ theme }) => theme.color.mustard}; text-decoration-thickness: 2px; text-underline-offset: 4px;
-  &:hover { color: ${({ theme }) => theme.color.terracotta}; }
-  &:focus-visible { outline: 3px solid ${({ theme }) => theme.color.mustard}; outline-offset: 2px; border-radius: 6px; }
-`;
-
 /** Botón «Ver todos…»: acción secundaria (crema con texto verde), junto a los controles del carrusel. */
 export { SecondaryButton as SeeAllButton } from '@/components/ui/Actions';
 export const SeeAllIcon = Grid;
 
 /**
  * @param items  [{ id, name, photo, position?, facts: [{ icon, text }] }] (los datos que faltan simplemente no se pasan)
- * @param renderDetail  (item) => contenido de la ficha (sin el título; lo pone este componente)
+ * @param onOpenItem  (item, botón) => abre la ficha de detalle del lugar
  * @param onClose  vuelve al recorrido
- * @param onPreview  (id | null) => la sección puede cambiar su fondo a la ficha abierta
+ * @param focusId  tarjeta que recibe el foco al aparecer el listado (si no, el título)
  */
-export default function PlaceDirectory({ id, kicker, title, items, renderDetail, onClose, onPreview, initialId = null, closeLabel = 'Volver al recorrido' }) {
-  // `initialId`: abre directamente la ficha de ese lugar (botón principal «Conocer alojamiento»).
-  const [openId, setOpenId] = useState(initialId);
+export default function PlaceDirectory({ id, kicker, title, items, onOpenItem, onClose, focusId = null, closeLabel = 'Volver al recorrido' }) {
   const titleRef = useRef(null);
-  const detailTitle = useRef(null);
-  const body = useRef(null);
-  const scrollPos = useRef(0);
   const btns = useRef({});
-  const lastOpened = useRef(initialId);
-  const item = items.find((x) => x.id === openId);
 
-  useEffect(() => { if (!initialId) titleRef.current?.focus({ preventScroll: true }); }, [initialId]);
-  useEffect(() => { onPreview?.(openId); }, [openId, onPreview]);
-  useEffect(() => () => onPreview?.(null), [onPreview]);
+  useEffect(() => {
+    const el = (focusId && btns.current[focusId]) || titleRef.current;
+    el?.focus({ preventScroll: true });
+  }, [focusId]);
 
-  // Al abrir el detalle: arriba y foco en su título. Al volver: misma posición del listado y foco en la ficha.
-  useLayoutEffect(() => {
-    if (!body.current) return;
-    if (openId) { body.current.scrollTop = 0; detailTitle.current?.focus({ preventScroll: true }); return; }
-    body.current.scrollTop = scrollPos.current;
-    if (lastOpened.current) btns.current[lastOpened.current]?.focus({ preventScroll: true });
-  }, [openId]);
-
-  const open = (x) => { scrollPos.current = body.current?.scrollTop || 0; lastOpened.current = x.id; setOpenId(x.id); };
-  const backToList = () => setOpenId(null);
   const onKeyDown = (e) => {
     if (e.key !== 'Escape') return;
     e.stopPropagation();
-    if (openId) backToList(); else onClose();
+    onClose();
   };
 
   return (
@@ -164,37 +119,24 @@ export default function PlaceDirectory({ id, kicker, title, items, renderDetail,
         <h3 id={`${id}-titulo`} ref={titleRef} tabIndex={-1}>{title}</h3>
         <Back type="button" onClick={onClose}><ChevronLeft size={18} />{closeLabel}</Back>
       </Head>
-      <Body ref={body} data-lenis-prevent>
-        {item ? (
-          <Detail aria-labelledby={`${id}-detalle`}>
-            <div style={{ gridColumn: '1 / -1' }}>
-              <BackLink type="button" onClick={backToList}><ChevronLeft size={18} />Volver al listado</BackLink>
-            </div>
-            <figure><img src={item.photo} alt={item.photoAlt || ''} style={{ objectPosition: item.position }} decoding="async" /></figure>
-            <div className="side">
-              {item.kicker && <p className="kick">{item.kicker}</p>}
-              <h4 id={`${id}-detalle`} ref={detailTitle} tabIndex={-1}>{item.name}</h4>
-              {renderDetail(item)}
-            </div>
-          </Detail>
-        ) : (
-          <List aria-label={title}>
-            {items.map((x, i) => (
-              <li key={x.id}>
-                <Item type="button" ref={(el) => { btns.current[x.id] = el; }} onClick={() => open(x)} style={{ animationDelay: `${i * 40}ms` }}>
-                  <span className="ph"><img src={x.photo} alt="" style={{ objectPosition: x.position }} decoding="async" /></span>
-                  <span className="tx">
-                    <strong>{x.name}</strong>
-                    {x.facts.length > 0 && (
-                      <span className="facts">{x.facts.map((f) => <span key={f.text}>{f.icon}{f.text}</span>)}</span>
-                    )}
-                  </span>
-                  <span className="go" aria-hidden="true"><ChevronRight size={18} /></span>
-                </Item>
-              </li>
-            ))}
-          </List>
-        )}
+      <Body data-lenis-prevent>
+        <List aria-label={title}>
+          {items.map((x, i) => (
+            <li key={x.id}>
+              <Item type="button" ref={(el) => { btns.current[x.id] = el; }} onClick={(e) => onOpenItem(x, e.currentTarget)}
+                aria-haspopup="dialog" style={{ animationDelay: `${i * 40}ms` }}>
+                <span className="ph"><img src={x.photo} alt="" style={{ objectPosition: x.position }} decoding="async" /></span>
+                <span className="tx">
+                  <strong>{x.name}</strong>
+                  {x.facts.length > 0 && (
+                    <span className="facts">{x.facts.map((f) => <span key={f.text}>{f.icon}{f.text}</span>)}</span>
+                  )}
+                </span>
+                <span className="go" aria-hidden="true"><ChevronRight size={18} /></span>
+              </Item>
+            </li>
+          ))}
+        </List>
       </Body>
     </Panel>
   );
