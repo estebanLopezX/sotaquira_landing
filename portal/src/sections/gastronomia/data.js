@@ -22,6 +22,76 @@ import fotoCasa from './assets/foto-casa.webp';
 import fotoViviana from './assets/foto-viviana.webp';
 import fotoPaulina from './assets/foto-paulina.webp';
 import fotoOrigen from './assets/foto-origen.webp';
+import { gallery } from '@/components/place/gallery';
+
+/**
+ * FICHA DE DETALLE de cada restaurante («Ver restaurante» o una tarjeta de «Ver todos»).
+ * - `tryList`: qué probar, tal como lo nombra la guía SITUR. `extras`: otros servicios que menciona la guía.
+ * - `gallery`: fotos del lugar y de sus platos en la guía SITUR (public/img/fichas/<id>/, ver scripts/fichas-imagenes.py);
+ *   `kind: 'plato'` marca las fotos de comida. Si la guía no trae fotos de platos, `dishPhotosNote` lo dice en la ficha.
+ * - `phone`, `coords`: solo datos verificados (ver la ficha de alojamientos).
+ */
+const FICHAS = {
+  naty: {
+    tryList: ['Indios sotaquireños, receta ancestral con la que han representado a Sotaquirá en festivales gastronómicos'],
+    extras: ['Guianza turística', 'Cabalgatas ecológicas', 'Apiturismo', 'Productos de consumo local'],
+    gallery: [
+      ...gallery('naty', [
+        { alt: 'Fachada del Restaurante Naty junto a la iglesia, en la plaza' },
+        { alt: 'Salón interior del Restaurante Naty con mesas de madera' },
+      ]),
+      { src: fotoNaty, thumb: fotoNaty, alt: 'Indios sotaquireños: envueltos en hoja con papa y presa, servidos en plato', kind: 'plato' },
+    ],
+  },
+  colonial: {
+    tryList: ['Trucha arcoíris en varias preparaciones', 'Trucha almendrada', 'Trucha con salsa de arándanos'],
+    gallery: gallery('colonial', [
+      { alt: 'Entrada del Restaurante El Parque Colonial con su aviso' },
+      { alt: 'Salón del restaurante con manteles blancos y verdes' },
+      { alt: 'Trucha rellena con verduras', kind: 'plato' },
+      { alt: 'Trucha gratinada con papas fritas y plátano', kind: 'plato' },
+    ]),
+  },
+  casa: {
+    tryList: ['Gastronomía típica sotaquireña, con sabor casero'],
+    extras: ['Espacios para eventos especiales', 'Cumpleaños', 'Cenas navideñas', 'Encuentros en familia'],
+    gallery: gallery('casa', [
+      { alt: 'Fachada del Restaurante Como en Casa en una calle del pueblo' },
+      { alt: 'Patio cubierto con mesas largas de madera decoradas para una celebración' },
+      { alt: 'Plato casero servido en un rincón con plantas', kind: 'plato' },
+      { alt: 'Aviso colgante del Restaurante Como en Casa' },
+    ]),
+  },
+  viviana: {
+    tryList: ['Trucha arcoíris en todas sus presentaciones'],
+    extras: ['Espacios naturales', 'Animales de granja', 'Caminatas al aire libre con amigos y familia'],
+    dishPhotosNote: 'La guía SITUR solo trae fotos del lugar; las fotos de la trucha y otros platos están por conseguir.',
+    gallery: gallery('viviana', [
+      { alt: 'Letrero de madera pintado del Restaurante Campestre Villa Viviana' },
+      { alt: 'Jardín del restaurante con mesas de mantel a cuadros' },
+      { alt: 'Salón campestre con techo de madera y mesas de mantel a cuadros' },
+      { alt: 'Terraza de madera con mesas y vista al campo' },
+    ]),
+  },
+  paulina: {
+    tryList: ['Cocina tradicional, en el restaurante más antiguo de Sotaquirá según la guía SITUR'],
+    dishPhotosNote: 'La guía SITUR solo trae fotos del lugar; las de sus platos están por conseguir.',
+    gallery: gallery('paulina', [
+      { alt: 'Entrada del Restaurante Doña Paulina con su arco de ladrillo' },
+      { alt: 'Salón del restaurante con mesas de mantel a cuadros' },
+    ]),
+  },
+  origen: {
+    tryList: ['Queso Paipa', 'Quesos y derivados lácteos de Sotaquirá y Boyacá'],
+    extras: ['Experiencias gastronómicas y culturales'],
+    gallery: gallery('origen', [
+      { alt: 'Edificio de madera del Parador Turístico Sabor de Origen' },
+      { alt: 'Aviso en forma de queso Paipa frente al parador' },
+      { alt: 'Tienda del parador con dulces y productos regionales' },
+      { alt: 'Quesos Paipa con su etiqueta', kind: 'plato' },
+    ]),
+  },
+};
 
 export const RESTAURANTS = [
   {
@@ -84,7 +154,7 @@ export const RESTAURANTS = [
     sector: 'Sotaquirá', hours: null, price: null,
     background: fondoOrigen, photo: fotoOrigen, photoAlt: 'Quesos Paipa apilados con su etiqueta',
   },
-];
+].map((r) => ({ ...r, ...FICHAS[r.id] }));
 
 /** Lugares del recorrido (carrusel): los marcados como destacados, hasta cuatro. */
 export const FEATURED = RESTAURANTS.filter((r) => r.featured).slice(0, 4);

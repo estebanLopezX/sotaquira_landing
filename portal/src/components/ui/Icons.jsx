@@ -37,3 +37,9 @@ export const Backpack = I(<><path d="M7 8a5 5 0 0 1 10 0v12H7Z" /><path d="M10 5
 export const Building = I(<path d="M4 21h16M6 21V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16M10 8h.01M14 8h.01M10 12h.01M14 12h.01M10 16h4v5" />);
 export const ChevronDown = I(<path d="M6 9l6 6 6-6" />);
 export const Menu = I(<path d="M4 7h16M4 12h16M4 17h16" />);
+
+// Fichas de detalle
+export const Phone = I(<path d="M5 4h3.5l1.7 4.3-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4Z" />);
+export const Tag = I(<><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.6 6.6a1.5 1.5 0 0 1-2.1 0Z" /><circle cx="8" cy="8" r="1.4" /></>);
+export const CalendarCheck = I(<><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4" /></>);
+export const User = I(<><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></>);
