@@ -74,7 +74,7 @@ export default function TrackDialog({ track: t, onClose }) {
           </>
         ) : <SourceEmbed track={t} />}
         <p className="source">
-          <span>Fuente: {t.source.author ? <>ruta publicada en {t.source.provider} por <strong>{t.source.author}</strong></> : fmtSource(t)}</span>
+          <span>Fuente: {t.source.author ? <>{t.source.provider === 'Strava' ? 'actividad registrada' : 'ruta publicada'} en {t.source.provider} por <strong>{t.source.author}</strong></> : fmtSource(t)}</span>
           {t.source.url
             ? <a href={t.source.url} target="_blank" rel="noopener noreferrer">Ver en {t.source.provider} <span aria-hidden="true">↗</span><span className="sr-only"> (se abre en otra pestaña)</span></a>
             : <span>Enlace de la ficha por confirmar</span>}
