@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { mq, posterType, theme } from '@/styles/theme';
 import NavSpace from '@/components/ui/NavSpace';
 import { ROUTES, MORE_ROUTES, ALL_ROUTES } from './routes';
 import VideoBackground, { VideoToggle, useVideoPause } from './components/VideoBackground';
 import SiteMap from './components/SiteMap';
-import TrackCards from './components/TrackCards';
-import TrackDialog from './components/TrackDialog';
-import { STRAVA_TRACKS, COMMUNITY_TRACKS, TRACKS } from './tracks';
+import { useNearViewport } from '@/hooks/useNearViewport';
 import RouteCards from './components/RouteCards';
 import RouteDialog from './components/RouteDialog';
 import { scrollToTarget } from '@/lib/scroller';
@@ -50,13 +48,10 @@ const Rutas = styled.div`
   footer p { font-size: .72rem; color: rgb(246 247 244 / .7); }
 `;
 
-const Tracks = styled.section`
-  grid-area: tracks; display: grid; gap: .9rem; scroll-margin-top: 5rem;
-  > header { display: grid; gap: .3rem; }
-  > header h2 { ${({ theme }) => posterType(theme, { onPhoto: true })} font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
-  > header p, .group > p { font-size: .82rem; color: rgb(246 247 244 / .8); text-shadow: 0 1px 8px rgb(0 0 0 / .5); max-width: 62ch; }
-  .group { display: grid; gap: .45rem; }
-  .group h3 { font: 700 .72rem ${({ theme }) => theme.font.sans}; letter-spacing: .12em; text-transform: uppercase; color: ${({ theme }) => theme.color.goldLt}; text-shadow: 0 1px 8px rgb(0 0 0 / .6); }
+// El explorador de recorridos (mapa grande, perfil, reproducción, filtros) se carga al acercarse.
+const RouteExplorer = lazy(() => import('./explorer/RouteExplorer'));
+const ExplorerSlot = styled.div`
+  grid-area: tracks; min-height: 640px; scroll-margin-top: calc(${({ theme }) => theme.navH} + .5rem);
 `;
 
 const More = styled.section`
@@ -72,8 +67,12 @@ export default function RutasSection() {
   const [pinned, setPinned] = useState(null);   // ruta elegida con «Ver en el mapa»
   const [place, setPlace] = useState(null);
   const [open, setOpen] = useState(null);
-  const [track, setTrack] = useState(null);         // recorrido GPS elegido en el mapa
-  const [openTrack, setOpenTrack] = useState(null); // ficha de recorrido abierta
+  const [track, setTrack] = useState(null);         // recorrido GPS elegido en el mapa general
+  const [xTrack, setXTrack] = useState(null);       // recorrido elegido en el explorador
+  const slotRef = useRef(null);
+  const [nearX, setNearX] = useNearViewport(slotRef, '100% 0px');
+  // Enlace directo ?recorrido=: el explorador se monta enseguida.
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('recorrido')) setNearX(true); }, [setNearX]);
   const opener = useRef(null);
   const sectionRef = useRef(null);
 
@@ -101,8 +100,20 @@ export default function RutasSection() {
 
   const onOpen = (id, el) => { opener.current = el; setOpen(id); };
   const onClose = () => { setOpen(null); opener.current?.focus({ preventScroll: true }); };
-  const onOpenTrack = useCallback((id, el) => { opener.current = el; setTrack(id); setPlace(null); setPinned(null); setOpenTrack(id); }, []);
-  const onCloseTrack = () => { setOpenTrack(null); opener.current?.focus({ preventScroll: true }); };
+  // «Ver recorrido» en el mapa general → el explorador lo elige y se lleva la vista hasta él.
+  const onOpenTrack = useCallback((id) => {
+    setNearX(true); setXTrack(id);
+    const go = (tries = 0) => {
+      const el = document.getElementById('recorridos-gps');
+      const fr = el?.querySelector('[data-explorador]');
+      if (fr) {
+        // El marco del explorador queda entero bajo la barra (su alto ya descuenta la barra).
+        const navH = parseFloat(theme.navH) || 72;
+        scrollToTarget(Math.round(fr.getBoundingClientRect().top + window.scrollY - navH - 8));
+      } else if (tries < 60) setTimeout(() => go(tries + 1), 50);
+    };
+    go();
+  }, [setNearX]);
   // Elegir un lugar quita el recorrido elegido y al revés: el panel del mapa muestra una sola cosa a la vez.
   const onPlace = useCallback((id) => { setPlace(id); setPinned(null); if (id) setTrack(null); }, []);
   const onTrack = useCallback((id) => { setTrack(id); if (id) { setPlace(null); setPinned(null); } }, []);
@@ -153,21 +164,13 @@ export default function RutasSection() {
           </footer>
         </Rutas>
 
-        <Tracks id="recorridos-gps" aria-labelledby="recorridos-titulo">
-          <header>
-            <h2 id="recorridos-titulo">Recorridos GPS</h2>
-            <p>Salidas registradas con GPS. Cada ficha se abre aquí con su mapa, modalidad, distancia, desnivel, tiempo y fuente.</p>
-          </header>
-          <div className="group">
-            <h3>Salidas en bicicleta · Strava</h3>
-            <TrackCards tracks={STRAVA_TRACKS} active={track} onOpen={onOpenTrack} />
-          </div>
-          <div className="group">
-            <h3>Recorridos de la comunidad · Wikiloc</h3>
-            <p>Publicados por usuarios de Wikiloc. El acceso vigente está por confirmar: no son itinerarios recomendados todavía.</p>
-            <TrackCards tracks={COMMUNITY_TRACKS} active={track} onOpen={onOpenTrack} />
-          </div>
-        </Tracks>
+        <ExplorerSlot ref={slotRef} data-slot-recorridos>
+          {nearX && (
+            <Suspense fallback={null}>
+              <RouteExplorer selected={xTrack} onSelect={setXTrack} />
+            </Suspense>
+          )}
+        </ExplorerSlot>
       </Inner>
       {MORE_ROUTES.length > 0 && <More id="todas-las-rutas" aria-labelledby="todas-titulo">
         <header>
@@ -177,7 +180,6 @@ export default function RutasSection() {
         <RouteCards routes={MORE_ROUTES} active={pinned} onOpen={onOpen} grid />
       </More>}
       <RouteDialog route={openRoute} onClose={onClose} onShowOnMap={showOnMap} />
-      <TrackDialog track={TRACKS.find((t) => t.id === openTrack) || null} onClose={onCloseTrack} />
     </Section>
   );
 }
