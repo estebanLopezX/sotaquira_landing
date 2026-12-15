@@ -6,6 +6,8 @@
 //   Con GPX, el trazado se dibuja en el mapa del sitio (ficha y mapa general) y, si trae altitudes, se muestra
 //   el perfil de elevación. Sin GPX, la ficha usa el mapa incrustable oficial de la fuente.
 // `embed.url` (Strava): enlace de inserción oficial que entregó Esteban (2026-12-15).
+// GPX de Wikiloc: trazado de la ficha pública (2026-12-15, con autorización de Esteban), simplificado a 1 punto cada
+// ~45–130 m, solo latitud, longitud y altitud (sin horas). Ver public/gpx/.
 // Wikiloc: `embed.id` = número al final del enlace de la ficha (enlaces entregados por Esteban, 2026-12-15).
 // `accessConfirmed`: false → la tarjeta dice «Acceso por confirmar» y no se presenta como itinerario recomendado.
 
@@ -38,21 +40,21 @@ export const COMMUNITY_TRACKS = [
     id: 'wikiloc-chontales-ocusa', name: 'Sotaquirá – Cascada de Chontales – Ocusá', mode: 'Senderismo', shape: 'Circular',
     km: '20,09', gain: 760, time: null,
     source: { provider: 'Wikiloc', ref: '245233166', url: 'https://es.wikiloc.com/rutas-senderismo/sotaquira-cascada-de-chontales-ocusa-245233166' },
-    embed: { kind: 'wikiloc', id: '245233166' }, gpx: null, accessConfirmed: false,
+    embed: { kind: 'wikiloc', id: '245233166' }, gpx: 'gpx/chontales-ocusa.gpx', accessConfirmed: false,
     origin: 'Recorrido publicado por la comunidad en Wikiloc.',
   },
   {
     id: 'wikiloc-ecce-homo', name: 'Cerro Ecce Homo o Siome, desde el bus', mode: 'Senderismo', shape: 'Solo ida',
     km: '1,7', gain: 271, time: null,
     source: { provider: 'Wikiloc', ref: '166365605', url: 'https://es.wikiloc.com/rutas-senderismo/cerro-eccehommo-o-siome-166365605' },
-    embed: { kind: 'wikiloc', id: '166365605' }, gpx: null, accessConfirmed: false,
+    embed: { kind: 'wikiloc', id: '166365605' }, gpx: 'gpx/ecce-homo-siome.gpx', accessConfirmed: false,
     origin: 'Recorrido publicado por la comunidad en Wikiloc.',
   },
   {
     id: 'wikiloc-duitama-siome', name: 'Duitama – Sotaquirá – Siome', mode: 'Ciclomontañismo', shape: 'Ida y vuelta',
     km: '86,94', gain: 1433, time: null, level: 'Muy difícil (según la fuente)', start: 'Duitama',
     source: { provider: 'Wikiloc', ref: '52251025', url: 'https://es.wikiloc.com/rutas-mountain-bike/siome-sotaquira-52251025' },
-    embed: { kind: 'wikiloc', id: '52251025' }, gpx: null, accessConfirmed: false,
+    embed: { kind: 'wikiloc', id: '52251025' }, gpx: 'gpx/duitama-sotaquira-siome.gpx', accessConfirmed: false,
     origin: 'Recorrido publicado por la comunidad en Wikiloc. Parte de Duitama.',
   },
 ];
