@@ -161,6 +161,8 @@ export default function RouteExplorer({ selected, onSelect }) {
       onSelect(id);
       setTimeout(() => {
         const fr = frame.current; if (!fr) return;
+        // La portada mantiene el destino mientras la página termina de crecer.
+        window.dispatchEvent(new CustomEvent('sotaquira:anclar', { detail: { el: fr, offset: (parseFloat(theme.navH) || 72) + 8 } }));
         scrollToTarget(Math.round(fr.getBoundingClientRect().top + window.scrollY - (parseFloat(theme.navH) || 72) - 8), { immediate: true });
       }, 900);
     }

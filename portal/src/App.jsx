@@ -3,7 +3,8 @@ import { SECTIONS } from '@/config/sections';
 import { useSmoothScroll } from '@/hooks/useSmoothScroll';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useActiveSection } from '@/hooks/useActiveSection';
-import { scrollToSection } from '@/lib/scroller';
+import { scrollToSection, scrollToTarget, getLenis } from '@/lib/scroller';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import SiteNav from '@/components/layout/SiteNav';
 import LazySection from '@/components/layout/LazySection';
 import RouteTransition from '@/components/transitions/RouteTransition';
@@ -25,8 +26,32 @@ export default function App() {
     const id = decodeURIComponent(location.hash.slice(1));
     if (!IDS.includes(id) || id === IDS[0]) return;
     window.dispatchEvent(new CustomEvent('sotaquira:montar', { detail: id }));
-    const t = setTimeout(() => scrollToSection(id, { immediate: true }), 120);
-    return () => clearTimeout(t);
+    // Al saltar, las secciones de arriba se montan y pueden crecer más que su alto reservado (Gastronomía, Dónde
+    // dormir…): la sección destino se corre hacia abajo. Mientras el alto de la página cambie (máx. 6 s) y el
+    // visitante no haya desplazado por su cuenta, se vuelve a llevar al inicio de la sección.
+    let done = false, timer = 0;
+    // Destino: la sección, o un elemento dentro de ella que pida anclarse (p. ej. ?recorrido= en Rutas).
+    let el = document.getElementById(id), offset = 0;
+    const onAnchor = (e) => { el = e.detail.el; offset = e.detail.offset || 0; realign(); };
+    window.addEventListener('sotaquira:anclar', onAnchor);
+    const stop = () => { done = true; ro.disconnect(); window.removeEventListener('sotaquira:anclar', onAnchor); clearTimeout(timer); ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((e) => window.removeEventListener(e, stop)); };
+    const realign = () => {
+      if (done || !el) return;
+      const top = Math.ceil(el.getBoundingClientRect().top + window.scrollY - offset) + 1;
+      if (Math.abs(top - window.scrollY) > 2) {
+        // Lenis guarda el límite de desplazamiento: sin resize() se quedaría en el alto anterior de la página.
+        getLenis()?.resize?.(); ScrollTrigger.refresh();
+        scrollToTarget(top, { immediate: true, force: true });
+      }
+    };
+    const ro = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(realign, 80); });
+    const t = setTimeout(() => {
+      scrollToSection(id, { immediate: true });
+      ro.observe(document.querySelector('main') || document.body);
+      ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    }, 120);
+    const end = setTimeout(stop, 6000);
+    return () => { clearTimeout(t); clearTimeout(end); stop(); };
   }, []);
 
   return (
