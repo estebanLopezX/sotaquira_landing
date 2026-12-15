@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { mq } from '@/styles/theme';
+import { useModalScrollLock } from './useModalScrollLock';
 import { asset } from '@/lib/asset';
 import { Close, Clock, Gauge, Route, Footprints, Pin } from '@/components/ui/Icons';
 import { Dialog, CloseBtn } from './RouteDialog';
@@ -29,6 +30,7 @@ const Body = styled.div`
 /** Ficha de un recorrido GPS dentro del portal: métricas siempre visibles; mapa del sitio (GPX) o el oficial de la fuente. */
 export default function TrackDialog({ track: t, onClose }) {
   const ref = useRef(null);
+  useModalScrollLock(Boolean(t));
   const [gpx, setGpx] = useState(null);
   useEffect(() => {
     const d = ref.current;
@@ -45,7 +47,7 @@ export default function TrackDialog({ track: t, onClose }) {
   const close = () => ref.current.close();
 
   return (
-    <Dialog ref={ref} aria-labelledby="recorrido-titulo" aria-describedby="recorrido-origen" onClose={onClose}
+    <Dialog ref={ref} data-lenis-prevent aria-labelledby="recorrido-titulo" aria-describedby="recorrido-origen" onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && close()}>
       <CloseBtn type="button" onClick={close} aria-label="Cerrar ficha del recorrido"><Close size={20} /></CloseBtn>
       <Body>
