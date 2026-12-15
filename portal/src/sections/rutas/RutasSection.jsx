@@ -1,14 +1,17 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { mq, posterType } from '@/styles/theme';
 import NavSpace from '@/components/ui/NavSpace';
 import { ROUTES, MORE_ROUTES, ALL_ROUTES } from './routes';
 import VideoBackground, { VideoToggle, useVideoPause } from './components/VideoBackground';
-import TourMap from './components/TourMap';
+import SiteMap from './components/SiteMap';
+import TrackCards from './components/TrackCards';
+import TrackDialog from './components/TrackDialog';
+import { STRAVA_TRACKS, COMMUNITY_TRACKS, TRACKS } from './tracks';
 import RouteCards from './components/RouteCards';
 import RouteDialog from './components/RouteDialog';
 import { scrollToTarget } from '@/lib/scroller';
-import { ArrowRight, Church, Pot, Tree, Mask, Footprints } from '@/components/ui/Icons';
+import { ArrowRight } from '@/components/ui/Icons';
 
 const Section = styled.section`
   position: relative; isolation: isolate; min-height: 100vh; min-height: 100svh; color: ${({ theme }) => theme.color.warm};
@@ -17,23 +20,17 @@ const Section = styled.section`
 const Inner = styled.div`
   position: relative; z-index: 2; flex: 1; display: grid; gap: 1.6rem; align-content: start;
   padding: 1.4rem clamp(1rem, 4.5vw, 3.2rem) 2rem;
-  grid-template-areas: 'title' 'cards' 'map';
+  grid-template-areas: 'title' 'cards' 'map' 'tracks';
   ${mq.desktop} {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 520px); grid-template-areas: 'title map' 'cards cards';
-    align-content: space-between; gap: 1.2rem 3rem; padding-top: 1rem; padding-bottom: 1.4rem;
+    /* Sin el sendero decorativo, las tarjetas suben justo debajo del encabezado y del mapa. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 600px); grid-template-areas: 'title map' 'cards cards' 'tracks tracks';
+    gap: 1.6rem 3rem; padding-top: 1rem; padding-bottom: 2.4rem;
   }
 `;
 const Title = styled.div`
   grid-area: title; position: relative;
   h2 { ${({ theme }) => posterType(theme, { onPhoto: true })} font-size: clamp(2.7rem, 7.4vw, 5.6rem); }
   p { margin-top: .6rem; font-size: clamp(1rem, 1.6vw, 1.2rem); color: rgb(246 247 244 / .9); text-shadow: 0 2px 12px rgb(0 0 0 / .5); }
-`;
-/* Sendero decorativo (solo escritorio): las huellas que dan nombre a la sección. */
-const Trail = styled.svg`
-  display: none; ${mq.desktop} { display: block; } width: min(100%, 620px); height: auto; margin-top: 1.4rem; overflow: visible;
-  .dash { stroke-dasharray: 2 9; }
-  .stop circle { fill: rgb(20 33 31 / .9); stroke: #C9A227; stroke-width: 1.6; }
-  .stop svg { color: #F0D77C; }
 `;
 const MapArea = styled.div`
   grid-area: map; position: relative;
@@ -51,6 +48,15 @@ const Rutas = styled.div`
   footer p { font-size: .72rem; color: rgb(246 247 244 / .7); }
 `;
 
+const Tracks = styled.section`
+  grid-area: tracks; display: grid; gap: .9rem; scroll-margin-top: 5rem;
+  > header { display: grid; gap: .3rem; }
+  > header h2 { ${({ theme }) => posterType(theme, { onPhoto: true })} font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
+  > header p, .group > p { font-size: .82rem; color: rgb(246 247 244 / .8); text-shadow: 0 1px 8px rgb(0 0 0 / .5); max-width: 62ch; }
+  .group { display: grid; gap: .45rem; }
+  .group h3 { font: 700 .72rem ${({ theme }) => theme.font.sans}; letter-spacing: .12em; text-transform: uppercase; color: ${({ theme }) => theme.color.goldLt}; text-shadow: 0 1px 8px rgb(0 0 0 / .6); }
+`;
+
 const More = styled.section`
   position: relative; z-index: 2; display: grid; gap: 1rem; padding: 2.5rem clamp(1rem, 4.5vw, 3.2rem) 4rem;
   scroll-margin-top: 1rem;
@@ -59,13 +65,13 @@ const More = styled.section`
   header p { font-size: .85rem; color: rgb(246 247 244 / .75); }
 `;
 
-const TRAIL_STOPS = [[60, 150, Church], [190, 118, Tree], [320, 96, Pot], [450, 60, Mask], [575, 26, Footprints]];
-
 export default function RutasSection() {
   const [preview, setPreview] = useState(null); // ruta resaltada en el mapa (hover/foco en tarjeta)
   const [pinned, setPinned] = useState(null);   // ruta elegida con «Ver en el mapa»
   const [place, setPlace] = useState(null);
   const [open, setOpen] = useState(null);
+  const [track, setTrack] = useState(null);         // recorrido GPS elegido en el mapa
+  const [openTrack, setOpenTrack] = useState(null); // ficha de recorrido abierta
   const opener = useRef(null);
   const [videoPaused, toggleVideo] = useVideoPause();
 
@@ -75,6 +81,10 @@ export default function RutasSection() {
 
   const onOpen = (id, el) => { opener.current = el; setOpen(id); };
   const onClose = () => { setOpen(null); opener.current?.focus({ preventScroll: true }); };
+  const onOpenTrack = useCallback((id, el) => { opener.current = el; setTrack(id); setOpenTrack(id); }, []);
+  const onCloseTrack = () => { setOpenTrack(null); opener.current?.focus({ preventScroll: true }); };
+  const onPlace = useCallback((id) => { setPlace(id); setPinned(null); }, []);
+  const onTrack = useCallback((id) => setTrack(id), []);
   const showOnMap = (id) => {
     setPinned(id); setPlace(null);
     const m = document.getElementById('mapa');
@@ -90,19 +100,10 @@ export default function RutasSection() {
         <Title>
           <h2 id="titulo-huellas">Sigue las huellas</h2>
           <p>Cada camino tiene una historia.</p>
-          <Trail viewBox="0 0 620 180" aria-hidden="true">
-            <path className="dash" d="M10 170 C80 150 120 130 190 118 S290 110 320 96 S420 80 450 60 S540 40 610 14" fill="none" stroke="#F0D77C" strokeWidth="3" strokeLinecap="round" />
-            {TRAIL_STOPS.map(([x, y, Icon]) => (
-              <g className="stop" key={x}>
-                <circle cx={x} cy={y} r="17" />
-                <svg x={x - 9} y={y - 9} width="18" height="18" viewBox="0 0 24 24"><Icon size={18} /></svg>
-              </g>
-            ))}
-          </Trail>
         </Title>
 
         <MapArea>
-          <TourMap route={mapRoute} place={place} onPlace={(id) => { setPlace(id); setPinned(null); }} />
+          <SiteMap route={mapRoute} place={place} onPlace={onPlace} track={track} onTrack={onTrack} onOpenTrack={onOpenTrack} />
           {pinned && (
             <p className="status" role="status">
               Mostrando la {ALL_ROUTES.find((r) => r.id === pinned)?.name} en el mapa.
@@ -122,6 +123,22 @@ export default function RutasSection() {
             <VideoToggle paused={videoPaused} onToggle={toggleVideo} />
           </footer>
         </Rutas>
+
+        <Tracks id="recorridos-gps" aria-labelledby="recorridos-titulo">
+          <header>
+            <h2 id="recorridos-titulo">Recorridos GPS</h2>
+            <p>Salidas registradas con GPS. Cada ficha se abre aquí con su mapa, modalidad, distancia, desnivel, tiempo y fuente.</p>
+          </header>
+          <div className="group">
+            <h3>Salidas en bicicleta · Strava</h3>
+            <TrackCards tracks={STRAVA_TRACKS} active={track} onOpen={onOpenTrack} />
+          </div>
+          <div className="group">
+            <h3>Recorridos de la comunidad · Wikiloc</h3>
+            <p>Publicados por usuarios de Wikiloc. El acceso vigente está por confirmar: no son itinerarios recomendados todavía.</p>
+            <TrackCards tracks={COMMUNITY_TRACKS} active={track} onOpen={onOpenTrack} />
+          </div>
+        </Tracks>
       </Inner>
       {MORE_ROUTES.length > 0 && <More id="todas-las-rutas" aria-labelledby="todas-titulo">
         <header>
@@ -131,6 +148,7 @@ export default function RutasSection() {
         <RouteCards routes={MORE_ROUTES} active={pinned} onOpen={onOpen} grid />
       </More>}
       <RouteDialog route={openRoute} onClose={onClose} onShowOnMap={showOnMap} />
+      <TrackDialog track={TRACKS.find((t) => t.id === openTrack) || null} onClose={onCloseTrack} />
     </Section>
   );
 }

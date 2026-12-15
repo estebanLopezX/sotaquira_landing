@@ -10,7 +10,8 @@ import cultura960 from './assets/rutas/cultura-960.webp';
 // Rutas temáticas. Distancia, duración y dificultad aún no están medidas: `km`, `hours` y `level` en null
 // muestran «por confirmar». Cuando la Alcaldía las mida, escriba los valores (p. ej. km: 4.2, hours: 2, level: 'Media').
 // Las paradas y recomendaciones son una propuesta para validar con la Alcaldía.
-// `points` son los números del mapa turístico (data/places.js) que la ruta resalta.
+// `points`: ids de places.js (mapa real) que la ruta resalta. Solo hay puntos con coordenadas verificadas;
+// al añadir lugares a places.js, agréguelos aquí.
 export const ROUTES = [
   {
     id: 'historia',
@@ -19,7 +20,7 @@ export const ROUTES = [
     summary: 'Camina por los lugares donde la historia de Sotaquirá todavía permanece viva.',
     intro: 'Un recorrido a pie por el casco urbano: la plaza, el templo y el monumento a los Corceles de la Libertad, con paradas para conocer las historias de la Campaña Libertadora que se cuentan en el pueblo.',
     img: { sm: historia480, lg: historia960, alt: 'Iglesia de Sotaquirá con el monumento de los corceles en la plaza' },
-    points: [1, 2, 3, 7],
+    points: [1, 2, 3],
     stops: [
       { name: 'Plaza Principal', note: 'Punto de partida y de encuentro con el guía.' },
       { name: 'Iglesia', note: 'Fachada blanca y roja, y la escalinata hacia la plaza.' },
@@ -35,7 +36,7 @@ export const ROUTES = [
     summary: 'Disfruta de paisajes, montañas y cascadas únicas.',
     intro: 'Sendero rural que sale del pueblo hacia las veredas altas, cruza bosque de niebla y termina en una cascada. Pendientes suaves; algunos tramos pueden estar húmedos.',
     img: { sm: naturaleza480, lg: naturaleza960, alt: 'Cascada entre vegetación de bosque andino' },
-    points: [1, 4, 5],
+    points: [1],
     stops: [
       { name: 'Plaza Principal', note: 'Salida temprano, con hidratación.' },
       { name: 'Camino de la vereda', note: 'Cercas de piedra y cultivos de ladera.' },
@@ -52,7 +53,7 @@ export const ROUTES = [
     summary: 'Una experiencia gastronómica que despierta los sentidos.',
     intro: 'Un paseo corto y sin afanes para probar la cocina boyacense: desayuno campesino, cocina tradicional, quesos de la región y algo dulce para cerrar.',
     img: { sm: sabores480, lg: sabores960, alt: 'Plato de cocido boyacense servido en loza de barro' },
-    points: [1, 6, 8],
+    points: [1],
     stops: [
       { name: 'Plaza Principal', note: 'Chocolate con queso para empezar.' },
       { name: 'Cocina tradicional', note: 'Cocido boyacense y mazamorra chiquita.' },
@@ -68,7 +69,7 @@ export const ROUTES = [
     summary: 'Tradición, arte y patrimonio en cada rincón.',
     intro: 'Danzas, música de cuerda y oficios tradicionales. La ruta visita talleres de artesanos y termina en la plaza, donde suelen presentarse los grupos de danza.',
     img: { sm: cultura480, lg: cultura960, alt: 'Grupo de danza folclórica con trajes típicos en la plaza' },
-    points: [1, 2, 7, 3, 8],
+    points: [1, 2, 3],
     stops: [
       { name: 'Casa de la Cultura', note: 'Escuela de música y danza.' },
       { name: 'Taller de tejido', note: 'Ruanas y mochilas hechas a mano.' },
