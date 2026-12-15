@@ -1,8 +1,9 @@
 import { asset } from '@/lib/asset';
+import { reserveFor } from '@/components/carousel/layout';
 
 /**
  * ALOJAMIENTOS (datos editables). Agregue o quite objetos libremente: el carrusel,
- * el scroll, el riel lateral y el fondo de la sección se recalculan solos.
+ * el scroll, las miniaturas y el fondo de la sección se recalculan solos.
  *
  * Los seis establecimientos, sus descripciones y sus fotos vienen del documento
  * «SITUR Sotaquirá turística y cultural» (fotos de los propios establecimientos).
@@ -51,9 +52,8 @@ export const LODGINGS = [
 /** Alojamientos del carrusel: los destacados, hasta cuatro. */
 export const FEATURED_LODGINGS = LODGINGS.filter((l) => l.featured).slice(0, 4);
 
-/** Tramo de scroll por alojamiento y alto total de la sección (lo usa también config/sections.js). */
-export const STAY_STEP_SVH = 45;
-export const HOSPEDAJE_RESERVE = `${100 + FEATURED_LODGINGS.length * STAY_STEP_SVH}svh`;
+/** Alto total de la sección (lo usa también config/sections.js): el mismo tramo por parada que Gastronomía. */
+export const HOSPEDAJE_RESERVE = reserveFor(FEATURED_LODGINGS.length);
 
 export const formatCop = (n) => new Intl.NumberFormat('es-CO').format(n);
 /** Texto corto de la tarifa: precio real si existe; si no, «Tarifa por confirmar». */

@@ -1,3 +1,4 @@
+import { reserveFor } from '@/components/carousel/layout';
 /*
  * RESTAURANTES (datos editables). Agregar o quitar objetos basta: el recorrido se alarga o se acorta solo.
  *
@@ -89,6 +90,6 @@ export const RESTAURANTS = [
 /** Lugares del recorrido (carrusel): los marcados como destacados, hasta cuatro. */
 export const FEATURED = RESTAURANTS.filter((r) => r.featured).slice(0, 4);
 /** Alto de la sección (lo usa config/sections.js para reservar su espacio antes de montarla). */
-export const GASTRO_RESERVE = `${100 + (FEATURED.length - 1) * 70}svh`;
+export const GASTRO_RESERVE = reserveFor(FEATURED.length);
 
 export const PRICE_LABEL = ['Precios por confirmar', 'Económico', 'Moderado', 'Especial'];
