@@ -19,7 +19,15 @@ Orden: **Plaza 3D → Eventos → Dónde dormir → Gastronomía → Rutas**, co
 ## Rendimiento
 - Cada sección es un archivo JS aparte; three.js (≈160 kB gzip) solo lo pide la plaza, en paralelo con el modelo.
 - Modelo `public/modelo/plaza-sotaquira.glb`: v12 comprimido con meshopt + texturas WebP (53 MB → 15,5 MB; ≈9,4 MB con gzip del servidor). Fuente: work/3d-v12 en los archivos del proyecto (build_scene.py).
-- Sombras calculadas una vez (escena y sol quietos). La plaza solo dibuja mientras está en pantalla.
+- Sombras calculadas una vez y rehechas solo cuando el sol o la luna se mueven de verdad. La plaza solo dibuja mientras está en pantalla, y quieta baja a 30 fps.
+- En equipos modestos las texturas de 2K se reducen a 1K al decodificar (memoria de video 186 → 128 MB).
+
+## Cielo según la hora
+`src/sections/plaza/scene/SkyClock.js`: posición del sol y la luna con SunCalc para la Plaza Principal y hora de `America/Bogota`. Colores del cielo, nubes, luces, niebla y exposición cambian juntos según la altura del sol (noche, crepúsculo, hora dorada, mañana/tarde, día). De noche: estrellas, luna, faroles y vanos encendidos, luz cálida en la fachada y el monumento.
+Pruebas: `?hora=06:15`, `?hora=21:00`, `?hora=ciclo` (un día en 48 s) o, con la escena abierta, `sotaquiraCielo.hora('19:30')`, `.ciclo()`, `.real()`.
+
+## Texturas
+Adoquín y teja: Poly Haven, CC0 (`scripts/texturas-pbr.mjs` las incrusta en el GLB; la escala real se fija en `TEXTURE_METERS`).
 - Oclusión ambiental GTAO solo en equipos de escritorio; si el equipo no sostiene ~45 fps se apaga sola. `?calidad=alta|baja` para probar.
 - Video de Rutas: póster primero, video al acercarse, pausa fuera de pantalla, sin video con ahorro de datos.
 - Transiciones solo con transform/opacity. Con `prefers-reduced-motion` (o `<html data-movimiento="reducido">`) no hay Lenis ni escenas fijas: las transiciones quedan como una franja estática.
