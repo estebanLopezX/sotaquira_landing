@@ -7,7 +7,7 @@ import { ArrowRight, Clock, Close, Gauge, Pin, Route } from '@/components/ui/Ico
 import SourceEmbed from './SourceEmbed';
 import ElevationProfile from './ElevationProfile';
 import { PLACES, MAP_CENTER, PENDING_CATEGORIES } from '../places';
-import { TRACKS, fmtKm, fmtGain, fmtTime } from '../tracks';
+import { TRACKS, fmtKm, fmtGain, fmtTime, fmtSource, kmNumber } from '../tracks';
 import { loadLeaflet, createMap, leafletSkin } from '../lib/leaflet';
 import { loadGpx } from '../lib/gpx';
 
@@ -37,8 +37,8 @@ const MapBox = styled.div`
   /* Recorrido sin GPX: el mapa oficial de la fuente ocupa el lugar del mapa general. */
   &.embed .map, &.embed > svg { display: none; }
   &.embed { border: 0; border-radius: 12px; }
-  /* El mapa oficial necesita ancho: ocupa toda la tarjeta y la lista pasa debajo, en dos columnas. */
-  ${mq.tablet} { &.embed { grid-column: 1 / -1; } }
+  /* Con un recorrido elegido (trazado propio o mapa oficial) el mapa ocupa toda la tarjeta y la lista pasa debajo. */
+  ${mq.tablet} { &.wide { grid-column: 1 / -1; min-height: 340px; } }
   .fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; font-size: .8rem; color: ${({ theme }) => theme.color.mist}; }
 `;
 /* Brújula de la tarjeta: el norte siempre arriba (el mapa no rota). */
@@ -217,7 +217,8 @@ export default function SiteMap({ route, place, onPlace, track, onTrack, onOpenT
         const a = g.points[0], z = g.points[g.points.length - 1];
         L.circleMarker([a.lat, a.lng], { radius: 7, color: '#14211F', weight: 2, fillColor: '#5FB37B', fillOpacity: 1 }).bindTooltip('Inicio', { className: 'sq-tip' }).addTo(ends.current);
         L.circleMarker([z.lat, z.lng], { radius: 7, color: '#14211F', weight: 2, fillColor: '#B4482D', fillOpacity: 1 }).bindTooltip('Fin', { className: 'sq-tip' }).addTo(ends.current);
-        mapRef.current.fitBounds(line.getBounds(), { padding: [24, 24], animate: !reduced });
+        // Tras un frame: la tarjeta acaba de ensancharse y Leaflet debe conocer su tamaño nuevo antes de encuadrar.
+        requestAnimationFrame(() => { const map = mapRef.current; if (!map || !alive) return; map.invalidateSize(); map.fitBounds(line.getBounds(), { padding: [24, 24], animate: !reduced }); });
       });
     });
     return () => { alive = false; };
@@ -252,7 +253,7 @@ export default function SiteMap({ route, place, onPlace, track, onTrack, onOpenT
         <h2 id="mapa-titulo">Mapa de Sotaquirá</h2>
       </header>
 
-      <MapBox className={showEmbed ? 'embed' : undefined}>
+      <MapBox className={[showEmbed && 'embed', sel && 'wide'].filter(Boolean).join(' ') || undefined}>
         {showEmbed && <SourceEmbed track={sel} />}
         <div ref={box} className="map" role="region" aria-label="Mapa de Sotaquirá centrado en la Plaza Principal. Use la lista para elegir lugares y recorridos." data-lenis-prevent />
         {failed && <p className="fallback">El mapa no pudo cargarse. La lista de lugares y recorridos sigue disponible.</p>}
@@ -279,7 +280,7 @@ export default function SiteMap({ route, place, onPlace, track, onTrack, onOpenT
         )}
       </MapBox>
 
-      <Side className={showEmbed ? 'wide' : undefined}>
+      <Side className={sel ? 'wide' : undefined}>
         <div>
           <h3 id="lugares-titulo">Lugares</h3>
           <ol aria-labelledby="lugares-titulo">
@@ -320,17 +321,17 @@ export default function SiteMap({ route, place, onPlace, track, onTrack, onOpenT
             </dl>
             <p className="src">
               {sel.gpx
-                ? 'Trazado del GPX publicable en el mapa.'
+                ? `Trazado propio en el mapa (simplificado a partir de ${sel.source.provider}).`
                 : `Mapa oficial de ${sel.source.provider} · GPX publicable y punto de inicio por confirmar.`}
               {' '}Fuente: {sel.source.url
-                ? <a href={sel.source.url} target="_blank" rel="noopener noreferrer">{sel.source.provider}{sel.source.ref ? ` · ${sel.source.ref}` : ''}<span className="sr-only"> (se abre en otra pestaña)</span></a>
+                ? <a href={sel.source.url} target="_blank" rel="noopener noreferrer">{fmtSource(sel)}<span className="sr-only"> (se abre en otra pestaña)</span></a>
                 : sel.source.provider}
             </p>
           </div>
           <div className="acts">
             <button type="button" className="go" onClick={(e) => onOpenTrack(sel.id, e.currentTarget)}>Ver recorrido <ArrowRight size={16} /></button>
           </div>
-          {selGpx?.hasEle && <div className="profile"><ElevationProfile gpx={selGpx} onPoint={onProfilePoint} /></div>}
+          {selGpx?.hasEle && <div className="profile"><ElevationProfile gpx={selGpx} onPoint={onProfilePoint} officialKm={kmNumber(sel)} /></div>}
         </TrackInfo>
       )}
     </Panel>
