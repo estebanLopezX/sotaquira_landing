@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import styled from '@emotion/styled';
-import { mq, posterType } from '@/styles/theme';
+import { mq, posterType, theme } from '@/styles/theme';
 import NavSpace from '@/components/ui/NavSpace';
 import { ROUTES, MORE_ROUTES, ALL_ROUTES } from './routes';
 import VideoBackground, { VideoToggle, useVideoPause } from './components/VideoBackground';
@@ -90,7 +90,15 @@ export default function RutasSection() {
   const showOnMap = (id) => {
     setPinned(id); setPlace(null);
     const m = document.getElementById('mapa');
-    if (m) scrollToTarget(m, { offset: -window.innerHeight / 2 + m.offsetHeight / 2 });
+    if (m) {
+      // Centrar el mapa, sin dejar que su parte de arriba quede bajo la barra y sin subir antes del inicio de Rutas
+      // (ahí está el rótulo de la transición «RUTAS», que taparía el mapa).
+      const abs = (el) => el.getBoundingClientRect().top + window.scrollY;
+      const navH = parseFloat(theme.navH) || 72;
+      const centered = abs(m) - window.innerHeight / 2 + m.offsetHeight / 2;
+      const sectionTop = abs(document.getElementById('rutas') || m.closest('section'));
+      scrollToTarget(Math.round(Math.max(Math.min(centered, abs(m) - navH - 8), sectionTop)));
+    }
     m?.querySelector('button')?.focus({ preventScroll: true });
   };
 
