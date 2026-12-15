@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { mq, posterType, theme } from '@/styles/theme';
 import NavSpace from '@/components/ui/NavSpace';
@@ -75,6 +75,24 @@ export default function RutasSection() {
   const [track, setTrack] = useState(null);         // recorrido GPS elegido en el mapa
   const [openTrack, setOpenTrack] = useState(null); // ficha de recorrido abierta
   const opener = useRef(null);
+  const sectionRef = useRef(null);
+
+  // Cuando el contenido de Rutas pasa por debajo de la barra fija, la barra toma fondo (html[data-nav-solid]).
+  useEffect(() => {
+    const sec = sectionRef.current; const html = document.documentElement;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const r = sec.getBoundingClientRect();
+      const on = r.top < -8 && r.bottom > (parseFloat(theme.navH) || 72);
+      if (on !== html.hasAttribute('data-nav-solid')) html.toggleAttribute('data-nav-solid', on);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(raf); html.removeAttribute('data-nav-solid'); };
+  }, []);
   const [videoPaused, toggleVideo] = useVideoPause();
 
   const mapRouteId = preview || pinned;
@@ -104,7 +122,7 @@ export default function RutasSection() {
   };
 
   return (
-    <Section aria-labelledby="titulo-huellas">
+    <Section ref={sectionRef} aria-labelledby="titulo-huellas">
       <VideoBackground userPaused={videoPaused} />
       <NavSpace style={{ position: 'relative', zIndex: 4 }} />
       <Inner>
