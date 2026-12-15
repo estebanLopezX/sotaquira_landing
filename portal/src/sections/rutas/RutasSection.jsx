@@ -85,8 +85,9 @@ export default function RutasSection() {
   const onClose = () => { setOpen(null); opener.current?.focus({ preventScroll: true }); };
   const onOpenTrack = useCallback((id, el) => { opener.current = el; setTrack(id); setOpenTrack(id); }, []);
   const onCloseTrack = () => { setOpenTrack(null); opener.current?.focus({ preventScroll: true }); };
-  const onPlace = useCallback((id) => { setPlace(id); setPinned(null); }, []);
-  const onTrack = useCallback((id) => setTrack(id), []);
+  // Elegir un lugar quita el recorrido elegido y al revés: el panel del mapa muestra una sola cosa a la vez.
+  const onPlace = useCallback((id) => { setPlace(id); setPinned(null); if (id) setTrack(null); }, []);
+  const onTrack = useCallback((id) => { setTrack(id); if (id) setPlace(null); }, []);
   const showOnMap = (id) => {
     setPinned(id); setPlace(null);
     const m = document.getElementById('mapa');
