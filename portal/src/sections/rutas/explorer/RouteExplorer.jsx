@@ -223,7 +223,7 @@ export default function RouteExplorer({ selected, onSelect }) {
   // Mi ubicación: el navegador solo la da con HTTPS y con permiso del visitante. No se guarda ni se envía.
   const secure = typeof window !== 'undefined' && window.isSecureContext;
   const locate = () => {
-    if (!secure || !navigator.geolocation) { notify('Mi ubicación requiere conexión segura (HTTPS). Estará disponible cuando el portal se publique con HTTPS.'); return; }
+    if (!secure || !navigator.geolocation) { notify('Mi ubicación necesita que el portal se abra con HTTPS (candado en la barra). En esta dirección (http) el navegador no la permite.'); return; }
     navigator.geolocation.getCurrentPosition(
       (p) => { setUser({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }); notify('Ubicación aproximada mostrada en el mapa (no se guarda).'); },
       () => notify('No se obtuvo la ubicación (permiso denegado o sin señal).'),
@@ -301,7 +301,7 @@ export default function RouteExplorer({ selected, onSelect }) {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
                 <span className="t" aria-hidden="true">Reencuadrar</span>
               </button>
-              <button type="button" className="ico" onClick={locate} aria-disabled={!secure} aria-label={secure ? 'Mostrar mi ubicación' : 'Mi ubicación: requiere conexión segura (HTTPS)'}>
+              <button type="button" className="ico" onClick={locate} aria-label="Mostrar mi ubicación">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></svg>
                 <span className="t" aria-hidden="true">Mi ubicación</span>
               </button>

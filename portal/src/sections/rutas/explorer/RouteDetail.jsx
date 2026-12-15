@@ -1,5 +1,6 @@
 import styled from '@emotion/styled';
 import { ChevronLeft } from '@/components/ui/Icons';
+import { asset } from '@/lib/asset';
 import { fmtKm, fmtGain } from '../tracks';
 import { colorOf, levelOf, linkTo, meters } from './data';
 
@@ -107,7 +108,11 @@ export default function RouteDetail({ track: t, stats, fav, onFav, onBack, notif
           <button type="button" onClick={onCopy}>Copiar enlace</button>
           <a href={share} target="_blank" rel="noopener noreferrer">Compartir por WhatsApp<span className="sr-only"> (se abre en otra pestaña)</span></a>
           <a href={t.source.url} target="_blank" rel="noopener noreferrer">Ver en {t.source.provider}<span className="sr-only"> (se abre en otra pestaña)</span></a>
-          <button type="button" aria-disabled="true" onClick={() => notify('Descarga del GPX: autorización de publicación por confirmar')}>Descargar GPX<small>Autorización por confirmar</small></button>
+          {t.gpx && (
+            <a href={asset(t.gpx)} download={t.gpx.split('/').pop()} data-descargar-gpx>
+              Descargar GPX<small>Simplificado · autor: {t.source.author || t.source.provider}</small>
+            </a>
+          )}
           <button type="button" aria-disabled="true" onClick={() => notify('Cómo llegar: punto de partida por confirmar')}>Cómo llegar (Maps / Waze)<small>Punto de partida por confirmar</small></button>
         </div>
       </div>
